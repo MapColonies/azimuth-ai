@@ -1,0 +1,1902 @@
+{
+  "sourceCorpusVersion": "490cf1961e64eb761440b6a7a21e99fac88a0a67aa9d18b713f64e9d82ee1c99",
+  "note": "Pages of the real Corpus (MAPCO-12491) cut down to the blocks the OGC miner and the host rules read: OGC protocol pages, key-value requests, host placeholders, the authentication page. Blocks over 4000 characters are dropped unless they hold a key-value request.",
+  "pages": [
+    {
+      "path": "/docs/KnowledgeBase/MapViewers/map-viewers-comparison",
+      "title": "Map viewers comparison",
+      "sections": [
+        {
+          "headingPath": ["Projections and Coordinate Systems"],
+          "anchor": "projections-and-coordinate-systems",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "**Danger:** The only supported `Coordinate System` in our project is `WGS84` (`EPSG:4326`) with a `tiling scheme` of `2x1`.\n\n**Info:** If you don't know what a `Coordinate System` or `projection` is, you can find the defenition [here](/docs/KnowledgeBase/terms#mapping), or on [wikipedia 🌐](https://en.wikipedia.org/wiki/Map_projection).\n\n| **Viewer** | **EPGS:4326** | **EPSG:3857** | **Supported projections** | **Can reproject** | **Notes** |\n| --- | --- | --- | --- | --- | --- |\n| Cesium | ✅ | ✅ | [Projections](https://cesium.com/learn/cesiumjs/ref-doc/MapProjection.html) | ✅ |  |\n| Leaflet | ✅ | ✅ | [Projections](https://leafletjs.com/reference.html#projection) | ❌ |  |\n| OpenLayers | ✅ | ✅ | [Projections](https://openlayers.org/en/latest/apidoc/module-ol_proj_Projection-Projection.html) | ✅ | Supports all EPSG |\n| ArcGIS JS SDK | ✅ | ✅ | [Projections](https://pro.arcgis.com/en/pro-app/latest/help/mapping/properties/list-of-supported-map-projections.htm) | ✅ | Supports all EPSG |\n| iTowns | ✅ | ❌ | [Projections](https://www.itowns-project.org/itowns/docs/tutorials/Fundamentals.html) |  |  |\n| Mapbox v1 | ❌ | ✅ | [Projections](https://docs.mapbox.com/mapbox-gl-js/guides/projections/) |  |  |\n| Mapbox v2 | ➖ Not tested yet | ✅ | [Projections](https://docs.mapbox.com/mapbox-gl-js/guides/projections/) | ❌ |  |\n| deck.gl | ❌ | ✅ | [Projections](https://deck.gl/docs/developer-guide/views) |  |  |\n| Maplibre-gl-js | ❌ | ✅ |  |  |  |"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Vector", "Vector Tiles"],
+          "anchor": "vector-tiles",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "| **Viewer** | **Query** | **Symbology** | **OGC Vector Tiles** |\n| --- | --- | --- | --- |\n| Cesium | ❌ | ❌ | ❌ |\n| Leaflet | ➖ With [plugins](https://leafletjs.com/plugins.html#vector-tiles) |  | ❌ |\n| OpenLayers | ✅ | ❌ | ✅ |\n| ArcGIS JS SDK | ✅ | ✅ | ❌ |\n| iTowns | ✅ | ❌ | ❌ |\n| Mapbox v1 | ✅ | ✅ But for v1 | ❌ |\n| Mapbox v2 | ✅ | ✅ | ❌ |\n| deck.gl | ✅ | ❌ | ❌ |\n| Maplibre-gl-js |  | ✅ |  |\n\n**Info:** OGC added `vector tiles` support in their [OGC Tiles API 🌐](https://ogcapi.ogc.org/tiles/) (still in it's early stages).\nRead more about [clients supporting Tiles API 🌐](https://github.com/opengeospatial/ogcapi-tiles/blob/master/implementations.adoc#clients)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/KnowledgeBase/MapViewers/map-viewers-overview",
+      "title": "Map viewers",
+      "sections": [
+        {
+          "headingPath": ["Most commonly used map viewers", "Cesium 🆓"],
+          "anchor": "cesium-",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A complete platform for 3D geospatial data – handling everything from optimization to visualization to analytics. CesiumJS is an open source JavaScript library for world-class 3D mapping.\n\nRead more [here](https://cesium.com/learn/cesiumjs-learn/) and try out the [playground](https://sandcastle.cesium.com/)."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Most commonly used map viewers", "Leaflet 🆓"],
+          "anchor": "leaflet-",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Designed with simplicity, performance and usability in mind. It works efficiently across all major desktop and mobile platforms, can be extended with lots of plugins, has a beautiful, easy to use and well-documented API and a simple, readable source code that is a joy to contribute to.\n\nLeaflet is the leading open-source JavaScript library for mobile-friendly interactive maps. Weighing just about 42 KB of JS, it has all the mapping features most developers ever need.\n\nRead more [here](https://leafletjs.com/reference.html), see some [examples](https://leafletjs.com/examples.html) and try out the [playground](https://codesandbox.io/s/leaflet-playground-8riog)."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Most commonly used map viewers", "OpenLayers 🆓"],
+          "anchor": "openlayers-",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "An open-source JavaScript library for displaying map data in web browsers as slippy maps. It provides an API for building rich web-based geographic applications similar to Google Maps and Bing Maps.\n\nRead more [here](https://openlayers.org/en/latest/apidoc/), see some [examples](https://openlayers.org/en/latest/examples/) and try out the [playground](https://codesandbox.io/examples/package/openlayers)."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Most commonly used map viewers", "ArcGIS JS SDK 💰"],
+          "anchor": "arcgis-js-sdk-",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "ArcGIS is a family of client, server and online geographic information system (GIS) software developed and maintained by Esri.\n\nUse ArcGIS Maps SDK for JavaScript to build compelling web apps that unlock your data’s potential with interactive user experiences and stunning 2D and 3D visualizations.\n\nRead more [here](https://developers.arcgis.com/javascript/latest/), see some [examples](https://developers.arcgis.com/javascript/latest/sample-code/) and try out the [playground](https://developers.arcgis.com/javascript/3/samples/playground/)."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Most commonly used map viewers", "iTowns 🆓"],
+          "anchor": "itowns-",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "ITowns is a javascript framework for 3D geographic data visualisation. It can display a wide range of data such as ortho-images, Digital Elevation Models (DEM) or 3D models.\n\nITowns is based on Three.js, which is a javascript library that implements WebGL to render sophisticated 3D Geometry on a webpage.\n\nRead more [here](https://www.itowns-project.org/) and see some [examples](http://www.itowns-project.org/itowns/examples/index.html)."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Most commonly used map viewers", "Mapbox GL JS 🆓 + 💰"],
+          "anchor": "mapbox-gl-js---",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A client-side JavaScript library for building web maps and web applications with Mapbox's modern mapping technology. You can use Mapbox GL JS to display Mapbox maps in a web browser or client, add user interactivity, and customize the map experience in your application.\n\nRead more [here](https://docs.mapbox.com/mapbox-gl-js/guides/), see some [examples](https://docs.mapbox.com/mapbox-gl-js/example/) and try out the [playground](https://docs.mapbox.com/playground/)."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Most commonly used map viewers", "Maplibre-gl-js 🆓"],
+          "anchor": "maplibre-gl-js-",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A TypeScript library that uses WebGL to render interactive maps from vector tiles in a browser. The customization of the map comply with the MapLibre Style Spec. It is part of the MapLibre ecosystem, with a counterpart for Android, iOS and other platforms called MapLibre Native.\n\nRead more [here](https://maplibre.org/maplibre-gl-js/docs/API/) and see some [examples](https://maplibre.org/maplibre-gl-js/docs/examples/)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/3D/Guides/3d-getting-started",
+      "title": "Getting Started",
+      "sections": [
+        {
+          "headingPath": ["Query CSW catalog (Step 1)"],
+          "anchor": "query-csw-catalog-step-1",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "POST Request\n\nurl:\n'<3D_CATALOG_SERVICE_URL>/csw?token=<TOKEN>'\n\nbody (XML):\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<csw:GetRecords outputFormat=\"application/xml\"  outputSchema=\"http://schema.mapcolonies.com/3d\" resultType=\"results\" service=\"CSW\" version=\"2.0.2\" startPosition=\"1\" maxRecords=\"10\" xmlns:mc=\"http://schema.mapcolonies.com/3d\" xmlns:csw=\"http://www.opengis.net/cat/csw/2.0.2\" xmlns:ogc=\"http://www.opengis.net/ogc\">\n    <csw:Query typeNames=\"csw:Record\">\n        <csw:ElementSetName>full</csw:ElementSetName>\n        <csw:Constraint version=\"1.1.0\">\n            <Filter xmlns=\"http://www.opengis.net/ogc\">\n            <And>\n              <PropertyIsEqualTo>\n                <!-- ****** PROFILE FIELD NAME START ********************** -->\n                <PropertyName>mc:productType</PropertyName>\n                <!-- ****** PROFILE FIELD NAME END ********************** -->\n\n                <!-- ****** PROFILE FIELD VALUE START ********************** -->\n                <Literal>3DPhotoRealistic</Literal>\n                <!-- ****** PROFILE FIELD VALUE END ********************** -->\n              </PropertyIsEqualTo>\n              <PropertyIsEqualTo>\n                <PropertyName>mc:productId</PropertyName>\n                <Literal>0fa277cb-b8ba-4c31-b787-7700f916dcd4</Literal>\n              </PropertyIsEqualTo>\n            </And>\n            </Filter>\n        </csw:Constraint>\n    </csw:Query>\n</csw:GetRecords>"
+            },
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "POST Request\n\nurl:\n'<3D_CATALOG_SERVICE_URL>/csw?token=<TOKEN>'\n\nbody (XML):\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<csw:GetRecords outputFormat=\"application/xml\"  outputSchema=\"http://schema.mapcolonies.com/3d\" resultType=\"results\" service=\"CSW\" version=\"2.0.2\" startPosition=\"1\" maxRecords=\"200\" xmlns:mc=\"http://schema.mapcolonies.com/3d\" xmlns:csw=\"http://www.opengis.net/cat/csw/2.0.2\" xmlns:ogc=\"http://www.opengis.net/ogc\">\n    <csw:Query typeNames=\"csw:Record\">\n        <csw:ElementSetName>full</csw:ElementSetName>\n        <csw:Constraint version=\"1.1.0\">\n            <Filter xmlns=\"http://www.opengis.net/ogc\">\n              <PropertyIsEqualTo>\n                <!-- ****** PROFILE FIELD NAME START ********************** -->\n                <PropertyName>mc:productType</PropertyName>\n                <!-- ****** PROFILE FIELD NAME END ********************** -->\n\n                <!-- ****** PROFILE FIELD VALUE START ********************** -->\n                <Literal>3DPhotoRealistic</Literal>\n                <!-- ****** PROFILE FIELD VALUE END ********************** -->\n              </PropertyIsEqualTo>\n            </Filter>\n        </csw:Constraint>\n    </csw:Query>\n</csw:GetRecords>"
+            },
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "    <?xml version=\"1.0\" encoding=\"UTF-8\"?>\n    <csw:GetRecordsResponse xmlns:csw=\"http://www.opengis.net/cat/csw/2.0.2\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:dct=\"http://purl.org/dc/terms/\" xmlns:gmd=\"http://www.isotc211.org/2005/gmd\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:mc=\"http://schema.mapcolonies.com/3d\" xmlns:ows=\"http://www.opengis.net/ows\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"2.0.2\" xsi:schemaLocation=\"http://www.opengis.net/cat/csw/2.0.2 http://schemas.opengis.net/csw/2.0.2/CSW-discovery.xsd\">\n    <csw:SearchStatus timestamp=\"2022-03-27T06:45:54Z\" />\n    <csw:SearchResults numberOfRecordsMatched=\"1\" numberOfRecordsReturned=\"1\" nextRecord=\"0\" recordSchema=\"http://schema.mapcolonies.com/3d\" elementSet=\"full\">\n        <mc:MC3DRecord>\n            <mc:accuracyLE90>4.0</mc:accuracyLE90>\n            <mc:classification>5</mc:classification>\n            <mc:creationDateUTC>2025-01-09T08:00:00Z</mc:creationDateUTC>\n            <mc:footprint>{\"type\":\"Polygon\",\"coordinates\":[[[46.9831483,36.4864826],[46.9831483,37.0135162],[48.0168517,37.0135162],[48.0168517,36.4864826],[46.9831483,36.4864826]]]}</mc:footprint>\n            <mc:maxHorizontalAccuracyCE90>5.0</mc:maxHorizontalAccuracyCE90>\n            <mc:id>0fa277cb-b8ba-4c31-b787-7700f916dcd4</mc:id>\n            <mc:insertDate>2025-01-09T16:33:51Z</mc:insertDate>\n            <mc:links scheme=\"3DTiles\" name=\"\" description=\"\">https://tiles.mapcolonies.net/api/3d/v1/b3dm/0fa277cb-b8ba-4c31-b787-7700f916dcd4/vricon_3d_surface_model_3dtiles_1.0_gltf_2/data/vricon_3dtiles/tileset.json</mc:links>\n            <mc:producerName>DAVID</mc:producerName>\n            <mc:productBBox>46.9831483,36.4864826,48.0168517,37.0135162</mc:productBBox>\n            <mc:productId>0fa277cb-b8ba-4c31-b787-7700f916dcd4</mc:productId>\n            <mc:productName>name</mc:productName>\n            <mc:productSource>\\\\Path\\To\\3D\\Models\\e047n36_N\\vricon_3d_surface_model_3dtiles_1.0_gltf_2\\data\\vricon_3dtiles</mc:productSource>\n            <mc:productStatus>PUBLISHED</mc:productStatus>\n            <mc:productType>3DPhotoRealistic</mc:productType>\n            <mc:productSubType>Test subtype</mc:productSubType>\n            <mc:productVersion>1</mc:productVersion>\n            <mc:productionSystem>system</mc:productionSystem>\n            <mc:productionSystemVersion>9</mc:productionSystemVersion>\n            <mc:region>region</mc:region>\n            <mc:sensors>sensor</mc:sensors>\n            <mc:imagingTimeEndUTC>2022-01-09T08:11:00Z</mc:imagingTimeEndUTC>\n            <mc:imagingTimeBeginUTC>2022-01-09T08:11:00Z</mc:imagingTimeBeginUTC>\n            <mc:SRS>4326</mc:SRS>\n            <mc:SRSName>WGS84GEO</mc:SRSName>\n            <mc:type>RECORD_3D</mc:type>\n            <mc:updateDateUTC>2025-01-09T16:34:46Z</mc:updateDateUTC>\n            <ows:BoundingBox crs=\"urn:x-ogc:def:crs:EPSG:6.11:4326\" dimensions=\"2\">\n                <ows:LowerCorner>36.4864826 46.9831483</ows:LowerCorner>\n                <ows:UpperCorner>37.0135162 48.0168517</ows:UpperCorner>\n            </ows:BoundingBox>\n        </mc:MC3DRecord>\n    </csw:SearchResults>\n    </csw:GetRecordsResponse>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Get layer URI (Step 2)"],
+          "anchor": "get-layer-uri-step-2",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<mc:links scheme=\"3DTiles\" name=\"\">\n  http://3d-model-server.com/path-to-tileset.json\n</mc:links>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Get terrain provider URI (Step 2.1, optional)"],
+          "anchor": "get-terrain-provider-uri-step-21-optional",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "POST Request\n\nurl:\n'<3D_CATALOG_SERVICE_URL>/csw?token=<TOKEN>'\n\nbody (XML):\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<csw:GetRecords outputFormat=\"application/xml\"  outputSchema=\"http://schema.mapcolonies.com/3d\" resultType=\"results\" service=\"CSW\" version=\"2.0.2\" startPosition=\"1\" maxRecords=\"200\" xmlns:mc=\"http://schema.mapcolonies.com/3d\" xmlns:csw=\"http://www.opengis.net/cat/csw/2.0.2\" xmlns:ogc=\"http://www.opengis.net/ogc\">\n    <csw:Query typeNames=\"csw:Record\">\n        <csw:ElementSetName>full</csw:ElementSetName>\n        <csw:Constraint version=\"1.1.0\">\n            <Filter xmlns=\"http://www.opengis.net/ogc\">\n              <PropertyIsEqualTo>\n\n                <!-- ****** PROFILE FIELD NAME START ********************** -->\n                <PropertyName>mc:productType</PropertyName>\n                <!-- ****** PROFILE FIELD NAME END ********************** -->\n\n                <!-- ****** PROFILE FIELD VALUE START ********************** -->\n                <Literal>QuantizedMeshDTMBest</Literal>\n                <!-- ****** PROFILE FIELD VALUE END ********************** -->\n\n              </PropertyIsEqualTo>\n            </Filter>\n        </csw:Constraint>\n    </csw:Query>\n</csw:GetRecords>"
+            },
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "    <?xml version=\"1.0\" encoding=\"UTF-8\"?>\n    <csw:GetRecordsResponse xmlns:csw=\"http://www.opengis.net/cat/csw/2.0.2\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:dct=\"http://purl.org/dc/terms/\" xmlns:gmd=\"http://www.isotc211.org/2005/gmd\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:mc=\"http://schema.mapcolonies.com/3d\" xmlns:ows=\"http://www.opengis.net/ows\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" version=\"2.0.2\" xsi:schemaLocation=\"http://www.opengis.net/cat/csw/2.0.2 http://schemas.opengis.net/csw/2.0.2/CSW-discovery.xsd\">\n    <csw:SearchStatus timestamp=\"2022-03-27T06:45:54Z\" />\n    <csw:SearchResults numberOfRecordsMatched=\"1\" numberOfRecordsReturned=\"1\" nextRecord=\"0\" recordSchema=\"http://schema.mapcolonies.com/3d\" elementSet=\"full\">\n        <mc:MC3DRecord>\n            <mc:accuracyLE90>4.0</mc:accuracyLE90>\n            <mc:classification>5</mc:classification>\n            <mc:creationDateUTC>2022-10-24</mc:creationDateUTC>\n            <mc:footprint>{\"type\":\"Polygon\",\"coordinates\":[[[34.98,32.8],[35.1,32.8],[35.1,32.7],[34.98,32.7],[34.98,32.8]]]}</mc:footprint>\n            <mc:geographicArea>North</mc:geographicArea>\n            <mc:maxHorizontalAccuracyCE90>999.0</mc:maxHorizontalAccuracyCE90>\n            <mc:id>33333333-3333-3333-3333-333333333333</mc:id>\n            <mc:insertDate>2022-10-24</mc:insertDate>\n            <mc:links scheme=\"TERRAIN_QMESH\" name=\"\" description=\"\">https://tiles.mapcolonies.net/api/dem/v1/terrains/srtm100</mc:links>\n            <mc:producerName>producer</mc:producerName>\n            <mc:productBBox>35.2670012825,32.5856881598,35.3105702702,32.6300363309</mc:productBBox>\n            <mc:productId>33333333-3333-3333-3333-333333333333</mc:productId>\n            <mc:productName>srtm100</mc:productName>\n            <mc:productSource></mc:productSource>\n            <mc:productStatus>PUBLISHED</mc:productStatus>\n            <mc:productType>QuantizedMeshDTMBest</mc:productType>\n            <mc:productSubType>Test subtype</mc:productSubType>\n            <mc:productVersion>1</mc:productVersion>\n            <mc:productionSystem></mc:productionSystem>\n            <mc:productionSystemVersion>1</mc:productionSystemVersion>\n            <mc:region>region</mc:region>\n            <mc:sensors>UNDEFINED</mc:sensors>\n            <mc:imagingTimeEndUTC>2022-10-24</mc:imagingTimeEndUTC>\n            <mc:imagingTimeBeginUTC>2022-10-24</mc:imagingTimeBeginUTC>\n            <mc:SRS>4326</mc:SRS>\n            <mc:SRSName>WGS84GEO</mc:SRSName>\n            <mc:type>RECORD_3D</mc:type>\n            <mc:updateDateUTC>2022-10-25T16:48:17Z</mc:updateDateUTC>\n            <ows:BoundingBox crs=\"urn:x-ogc:def:crs:EPSG:6.11:4326\" dimensions=\"2\">\n                <ows:LowerCorner>32.7 34.98</ows:LowerCorner>\n                <ows:UpperCorner>32.8 35.1</ows:UpperCorner>\n            </ows:BoundingBox>\n        </mc:MC3DRecord>\n    </csw:SearchResults>\n    </csw:GetRecordsResponse>"
+            },
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<mc:links scheme=\"TERRAIN_QMESH\" name=\"srtm100\">\n  http://tiles.com/terrains/srtm100/layer.json\n</mc:links>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Step 3", "Cesium"],
+          "anchor": "cesium",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "// **Optional** add to Cesium terrain provider in order to clamp 3d models to the ground\nviewer.terrainProvider = new Cesium.TerrainProvider({\n  url: new Cesium.Resource({\n    url: \"<TERRAIN_URL>\",\n    queryParameters: {\n      \"token\": \"<TOKEN>\",\n    },\n  }),\n});\n...\n...\n// Add 3d model to the scene\nconst tileset = viewer.scene.primitives.add(\n  new Cesium.Cesium3DTileset({\n    url: new Cesium.Resource({\n      url: \"<MODEL_URL>\",\n      queryParameters: {\n        \"token\": \"<TOKEN>\",\n      },\n    }),\n  })\n);\n..."
+            },
+            {
+              "type": "text",
+              "text": "Replace `<MODEL_URL>` with the URL link that you got from **Step 2**.\n\nReplace `<TERRAIN_URL>` with the URL link that you got from **Step 2.1 (optional)**.\n\nReplace `<TOKEN>` with the token you have."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/3D/services/3d-tile-server",
+      "title": "3D Tile Model Server",
+      "sections": [
+        {
+          "headingPath": ["3D Tile Server"],
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "<3D_MODEL_SERVING_SERVICE_URL>/<PATH_TO_FILE_TILESET_JSON>"
+            },
+            {
+              "type": "text",
+              "text": "`<PATH_TO_FILE_TILESET_JSON>` - the full path to the wanted file.\n\nAn example:\n\n`<3D_MODEL_SERVING_SERVICE_URL>/path/tileset.json`\n\n**Info:** This request is **without** the authentication\n\nThe response is the content of the file from the request.\n\nAn example:\n\n**Response example**"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/3D/services/3dViewer/3d-viewer",
+      "title": "3D Model Viewer 🌍",
+      "sections": [
+        {
+          "headingPath": ["Quering 3D CSW catalog service (STEP ☝🏼)"],
+          "anchor": "quering-3d-csw-catalog-service-step-",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "**Info:** Every request needs a token, see [Authentication](/docs/MapColonies/authentication).\n\nQuery **3D CSW catalog** service to find an item(s) according to the desired filter.\n\nA good example of a filter request:"
+            },
+            {
+              "type": "code",
+              "language": "html",
+              "code": "POST Request\n\nurl:\n'<3D_CATALOG_SERVICE_URL>/csw?token=<TOKEN>'\n\nbody (XML):\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<csw:GetRecords outputFormat=\"application/xml\"  outputSchema=\"http://schema.mapcolonies.com/3d\" resultType=\"results\" service=\"CSW\" version=\"2.0.2\" startPosition=\"1\" maxRecords=\"200\" xmlns:mc=\"http://schema.mapcolonies.com/3d\" xmlns:csw=\"http://www.opengis.net/cat/csw/2.0.2\" xmlns:ogc=\"http://www.opengis.net/ogc\">\n    <csw:Query typeNames=\"csw:Record\">\n        <csw:ElementSetName>full</csw:ElementSetName>\n        <csw:Constraint version=\"1.1.0\">\n            <ogc:Filter>\n                <ogc:Or>\n                    <ogc:PropertyIsEqualTo>\n                        <ogc:PropertyName>mc:classification</ogc:PropertyName>\n                        <ogc:Literal>5</ogc:Literal>\n                    </ogc:PropertyIsEqualTo>\n                    <ogc:PropertyIsEqualTo>\n                        <ogc:PropertyName>mc:productType</ogc:PropertyName>\n                        <ogc:Literal>3DPhotoRealistic</ogc:Literal>\n                    </ogc:PropertyIsEqualTo>\n                </ogc:Or>\n            </ogc:Filter>\n        </csw:Constraint>\n    </csw:Query>\n</csw:GetRecords>"
+            },
+            {
+              "type": "text",
+              "text": "- Replace `<3D_CATALOG_SERVICE_URL>` with 3D CSW catalog URL."
+            },
+            {
+              "type": "code",
+              "language": "bash",
+              "code": " <3D_CATALOG_SERVICE_URL>"
+            },
+            {
+              "type": "text",
+              "text": "- Replace `<TOKEN>` with the token you have."
+            },
+            {
+              "type": "code",
+              "language": "bash",
+              "code": " <TOKEN>"
+            },
+            {
+              "type": "code",
+              "language": "html",
+              "code": "POST Request\n\nurl:\n'<3D_CATALOG_SERVICE_URL>/csw?token=<TOKEN>'\n\nbody (XML):\n<csw:GetRecords \nmaxRecords=\"10\" \noutputFormat=\"application/xml\"\noutputSchema=\"http://schema.mapcolonies.com/3d\" \nresultType=\"results\" \nservice=\"CSW\"\nversion=\"2.0.2\" \nstartPosition=\"1\" \nxmlns:mc=\"http://schema.mapcolonies.com/3d\"\nxmlns:csw=\"http://www.opengis.net/cat/csw/2.0.2\"\nxmlns:ogc=\"http://www.opengis.net/ogc\">\n    <csw:Query typeNames=\"csw:Record\">\n        <csw:ElementSetName>full</csw:ElementSetName>\n    </csw:Query>\n</csw:GetRecords>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Creating a proper URL request for the tool (Step 3️⃣ )"],
+          "anchor": "creating-a-proper-url-request-for-the-tool-step-3️⃣-",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "bash",
+              "code": "GET Request\n\nurl:\n<CATALOG_VIEWER_URL>?<QUERY_PARAMS>"
+            },
+            {
+              "type": "text",
+              "text": "- Replace `<3D_CATALOG_SERVICE_URL>` with 3D CSW catalog URL."
+            },
+            {
+              "type": "code",
+              "language": "bash",
+              "code": " <3D_CATALOG_SERVICE_URL>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Creating a proper URL request for the tool (Step 3️⃣ )", "2. token - mandatory"],
+          "anchor": "2-token----mandatory",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Simply the token you have.\n\nThis is the convention:"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "token=TOKEN"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Creating a proper URL request for the tool (Step 3️⃣ )", "4. show_extent (optional)"],
+          "anchor": "4-show_extent-optional",
+          "blocks": [
+            {
+              "type": "code",
+              "language": null,
+              "code": "ℹ️ Query params are separated by '&' char. \n\nAn example:\n[http://url?model_ids=id1,id2?token=TOKEN&position=0,0,0&show_extent=true](http://url?model_ids=id1,id2?token=TOKEN&position=0,0,0&show_extent=true) "
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "http://url-to-viewer/simple-catalog-viewer?model_ids=MODEL_ID1,MODEL_ID2&token=TOKEN&position=1.5,3,13"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/DEM/Guides/dem-getting-started",
+      "title": "Getting started",
+      "sections": [
+        {
+          "headingPath": ["Query CSW catalog (Step 1)"],
+          "anchor": "query-csw-catalog-step-1",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "POST Request\n\nurl:\n'<DEM-CATALOG-SERVICE_URL>/csw'\n\nbody (XML):\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<csw:GetRecords outputFormat=\"application/xml\"  outputSchema=\"http://schema.mapcolonies.com/dem\" resultType=\"results\" service=\"CSW\" version=\"2.0.2\" startPosition=\"1\" maxRecords=\"200\" xmlns:mc=\"http://schema.mapcolonies.com/dem\" xmlns:csw=\"http://www.opengis.net/cat/csw/2.0.2\" xmlns:ogc=\"http://www.opengis.net/ogc\">\n    <csw:Query typeNames=\"csw:Record\">\n        <csw:ElementSetName>full</csw:ElementSetName>\n        <csw:Constraint version=\"1.1.0\">\n            <ogc:Filter>\n                <ogc:And>\n                    <ogc:PropertyIsEqualTo>\n                        <ogc:PropertyName>mc:classification</ogc:PropertyName>\n                        <ogc:Literal>5</ogc:Literal>\n                    </ogc:PropertyIsEqualTo>\n                    <ogc:PropertyIsEqualTo>\n                        <ogc:PropertyName>mc:productType</ogc:PropertyName>\n                        <ogc:Literal>DTM</ogc:Literal>\n                    </ogc:PropertyIsEqualTo>\n                </ogc:And>\n            </ogc:Filter>\n        </csw:Constraint>\n    </csw:Query>\n</csw:GetRecords>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Get terrain provider URI (Step 2.1, optional)"],
+          "anchor": "get-terrain-provider-uri-step-21-optional",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<mc:links scheme=\"TERRAIN_QMESH\" name=\"srtm100\">\n  http://terrain-server.com/terrains/srtm100\n</mc:links>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Construct Client (Step 3.1)", "Cesium"],
+          "anchor": "cesium",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "// **Optional** add to Cesium terrain provider in order to clamp 3d models to the ground or investigate terrain \nviewer.terrainProvider = new Cesium.TerrainProvider({\n  url: new Cesium.Resource({\n    url: \"<TERRAIN_URL>\",\n    queryParameters: {\n      \"token\": \"<token>\",\n    },\n  }),\n});\n..."
+            },
+            {
+              "type": "text",
+              "text": "Replace `<TERRAIN_URL>` with the URL link that you got from **Step 2.1 (optional)**.\n\nReplace `<token>` with the token you have."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/DEM/Services/CesiumTerrainProvider/info",
+      "title": "Terrain Provider",
+      "sections": [
+        {
+          "headingPath": ["Quantized Mesh Provider (Cesium.js Terrain Provider)", "Step-by-Step Configuration"],
+          "anchor": "step-by-step-configuration",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "html",
+              "code": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no\">\n    <title>Cesium Quantized Mesh Integration</title>\n    <!-- Include Cesium.js library -->\n    <script src=\"https://cesium.com/downloads/cesiumjs/releases/1.118/Build/Cesium/Cesium.js\"></script>\n    <!-- Include Cesium widget styles -->\n    <link href=\"https://cesium.com/downloads/cesiumjs/releases/1.118/Build/Cesium/Widgets/widgets.css\" rel=\"stylesheet\">\n    <style>\n        /* Ensure the Cesium container occupies the full viewport */\n        html, body, #cesiumContainer {\n            width: 100%;\n            height: 100%;\n            margin: 0;\n            padding: 0;\n            overflow: hidden;\n        }\n    </style>\n</head>\n<body>\n    <div id=\"cesiumContainer\"></div>\n    <script>\n        // The Cesium application logic shall be initialized within this script block.\n    </script>\n</body>\n</html>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Quantized Mesh Provider (Cesium.js Terrain Provider)", "Comprehensive Integration Example"],
+          "anchor": "comprehensive-integration-example",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The following HTML example provides a complete and executable demonstration of the integration of a Quantized Mesh terrain provider within a `Cesium.js` application:\n\n**Warning:** **Authentication must be integrated in order to communicate with the terrain provider service, see the principles [here](/docs/MapColonies/authentication).**\nRefer down in the example down blow for cesium query / header mapcolonies' token configuration."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/DEM/Services/elevation",
+      "title": "Elevation ⛰️",
+      "sections": [
+        {
+          "headingPath": ["Elevation Service ⛰️", "Usage"],
+          "anchor": "usage",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "**Warning:** **- A single request may contain up to 250 positions. Larger sets must be split into multiple requests.**\n**- An API token is required; see [authentication](/docs/MapColonies/authentication).**"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Elevation Service ⛰️", "Usage", "Request"],
+          "anchor": "request",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "bash",
+              "code": "curl --location --request POST '<ELEVATION_SERVICE_URL>/points' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'Content-Type: application/json' \\\n--data '{\"positions\": [{\"longitude\": 35.2005, \"latitude\": 32.4005}], \"productType\": \"MIXED\"}'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Elevation Service ⛰️", "Errors"],
+          "anchor": "errors",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "| **Status** | **errorCode** | **Cause** |\n| --- | --- | --- |\n| 400 | `EMPTY_POSITIONS_ARRAY` | `positions` is empty. |\n| 400 | `TOO_MANY_POINTS_ERROR` | `positions` contains more than 250 positions. |\n| 400 | `MISSING_REQUIRED_PROPERTY` | A required property (`positions`, `longitude` or `latitude`) is missing. |\n| 400 | `INVALID_REQUEST` | Any other invalid value, for example an unknown `productType`. |\n| 500 | `GENERAL_ERROR` | An internal server error. |\n\nA request without a token is rejected with `401`, and a request with an invalid or expired token is rejected with `403` (see [authentication](/docs/MapColonies/authentication))."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/Raster/Guides/raster-export-guide",
+      "title": "Export Guide",
+      "sections": [
+        {
+          "headingPath": ["Query Catalog Service (Step 1)"],
+          "anchor": "query-catalog-service-step-1",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "To fetch a specific layer you need to aquire 2 properties values:\n\n1. `productType`\n2. `productId` To get unique product when you already have the ***productType*** and ***productId*** you can use the following query (both can be coppied from our catalog app, for example for ***Best Orthophoto*** use the following)\n\nPOST Request\n\nurl: `'<RASTER-CATALOG-SERVICE_URL>/csw?token=<TOKEN>'`\n\nbody (XML):"
+            },
+            {
+              "type": "text",
+              "text": "You can enquire all raster products, use maxRecords and startPosition for pagination:\n\nPOST Request\n\nurl: `'<RASTER-CATALOG-SERVICE_URL>/csw?token=<TOKEN>'`\n\nbody (XML):"
+            },
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "  <?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n  <!-- pycsw 2.7.dev0 -->\n  <csw:GetRecordsResponse xmlns:csw=\"http://www.opengis.net/cat/csw/2.0.2\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:dct=\"http://purl.org/dc/terms/\" xmlns:gmd=\"http://www.isotc211.org/2005/gmd\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:ows=\"http://www.opengis.net/ows\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:mc=\"http://schema.mapcolonies.com/raster\" version=\"2.0.2\" xsi:schemaLocation=\"http://www.opengis.net/cat/csw/2.0.2 http://schemas.opengis.net/csw/2.0.2/CSW-discovery.xsd\">\n      <csw:SearchStatus timestamp=\"2022-02-15T15:08:58Z\"/>\n      <csw:SearchResults numberOfRecordsMatched=\"2\" numberOfRecordsReturned=\"1\" nextRecord=\"2\" recordSchema=\"http://schema.mapcolonies.com/raster\" elementSet=\"full\">\n          <mc:MCRasterRecord>\n              <mc:classification>4</mc:classification>\n              <mc:creationDateUTC>2022-02-13T13:04:23Z</mc:creationDateUTC>\n              <mc:description>World Wide 2020</mc:description>\n              <mc:footprint>{\"type\":\"Polygon\",\"coordinates\":[[[-180,-90],[-180,90],[180,90],[180,-90],[-180,-90]]]}</mc:footprint>\n              <mc:minHorizontalAccuracyCE90>3</mc:minHorizontalAccuracyCE90>\n              <mc:id>3b3164a7-280d-4392-a82f-d60a76e69092</mc:id>\n              <mc:ingestionDate>2022-02-13T13:04:23Z</mc:ingestionDate>\n              <mc:insertDate>2022-02-13T13:04:41Z</mc:insertDate>\n              <mc:mimeType>image/jpeg</mc:mimeType>\n              <mc:links scheme=\"WMS\" name=\"ORTHOPHOTO_MOSAIC_BASE\" description=\"\">'[YOUR_MAPPROXY_URL]/service?REQUEST=GetCapabilities'</mc:links>\n              <mc:links scheme=\"WMS_BASE\" name=\"ORTHOPHOTO_MOSAIC_BASE\" description=\"\">'[YOUR_MAPPROXY_URL]/wms'</mc:links>\n              <mc:links scheme=\"WMTS\" name=\"ORTHOPHOTO_MOSAIC_BASE\" description=\"\">'[YOUR_MAPPROXY_URL]/wmts/1.0.0/WMTSCapabilities.xml'</mc:links>\n              <mc:links scheme=\"WMTS_KVP\" name=\"ORTHOPHOTO_MOSAIC_BASE\" description=\"\">'[YOUR_MAPPROXY_URL]/service?REQUEST=GetCapabilities&SERVICE=WMTS'</mc:links>\n              <mc:links scheme=\"WMTS_BASE\" name=\"ORTHOPHOTO_MOSAIC_BASE\" description=\"\">'[YOUR_MAPPROXY_URL]/wmts'</mc:links>\n              <mc:maxResolutionMeter>0.1</mc:maxResolutionMeter>\n              <mc:producerName>PRODUCER</mc:producerName>\n              <mc:productBBox>-180,-90,180,90</mc:productBBox>\n              <mc:productId>ORTHOPHOTO_MOSAIC_BASE</mc:productId>\n              <mc:productName>אורתופוטו מתעדכן</mc:productName>\n              <mc:productType>OrthophotoBest</mc:productType>\n              <mc:productVersion>1.0</mc:productVersion>\n              <mc:region>World</mc:region>\n              <mc:maxResolutionDeg>0.000171661376953125</mc:maxResolutionDeg>\n              <mc:sensors>UNDEFINED</mc:sensors>\n              <mc:imagingTimeEndUTC>2020-05-21</mc:imagingTimeEndUTC>\n              <mc:imagingTimeBeginUTC>2020-05-21</mc:imagingTimeBeginUTC>\n              <mc:SRS>4326</mc:SRS>\n              <mc:SRSName>WGS84GEO</mc:SRSName>\n              <mc:transparency>OPAQUE</mc:transparency>\n              <mc:type>RECORD_RASTER</mc:type>\n              <mc:updateDateUTC>2022-02-13T13:03:07Z</mc:updateDateUTC>\n              <ows:BoundingBox crs=\"urn:x-ogc:def:crs:EPSG:6.11:4326\" dimensions=\"2\">\n                  <ows:LowerCorner>-180.0 90.0</ows:LowerCorner>\n                  <ows:UpperCorner>180.0 90.0</ows:UpperCorner>\n              </ows:BoundingBox>\n          </mc:MCRasterRecord>\n      </csw:SearchResults>\n  </csw:GetRecordsResponse>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Use Export Service (Step 2)"],
+          "anchor": "use-export-service-step-2",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "{\n  \"catalogRecordID\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\n  \"domain\": \"RASTER\",\n  \"ROI\": {\n    \"type\": \"FeatureCollection\",\n    \"features\": [\n      {\n        \"type\": \"Feature\",\n        \"properties\": {\n          \"maxResolutionDeg\": 0.0439453125,\n          \"minResolutionDeg\": 0.17578125\n        },\n        \"geometry\": {\n          \"type\": \"Polygon\",\n          \"coordinates\": [\n            [\n              [\n                34.82836896556114,\n                32.03918441418732\n              ],\n              [\n                34.81210152170695,\n                32.03918441418732\n              ],\n              [\n                34.81210152170695,\n                32.02539369969462\n              ],\n              [\n                34.82836896556114,\n                32.02539369969462\n              ],\n              [\n                34.82836896556114,\n                32.03918441418732\n              ]\n            ]\n          ]\n        }\n      }\n    ]\n  },\n  \"artifactCRS\": \"4326\",\n  \"description\": \"export example\",\n  \"keywords\": {\n    \"foo\": \"kuku\"\n  },\n  \"parameters\": {\n    \"foo\": \"kuku\"\n  },\n  \"webhook\": [\n    {\n      \"events\": [\n        \"TASK_COMPLETED\"\n      ],\n      \"url\": \"https://webhook.com\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/Raster/Guides/raster-getting-started",
+      "title": "Getting started",
+      "sections": [
+        {
+          "headingPath": ["Query Catalog Service (Step 1)"],
+          "anchor": "step-1",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "To fetch a specific layer you need the following values:\n\n1. `productId`\n2. `productType`\n\nBoth can be coppied from our catalog app.\n\nWhen you have these values in hand you can make a `POST` request to `<RASTER_CATALOG_SERVICE_URL>/csw` with the following body (replace `productId` and `productType` with real values):"
+            },
+            {
+              "type": "text",
+              "text": "You can enquire all raster products with the following `POST` request to `<RASTER_CATALOG_SERVICE_URL>/csw` (use `maxRecords` and `startPosition` for pagination):"
+            },
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "  <?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n  <!-- pycsw 2.7.dev0 -->\n  <csw:GetRecordsResponse xmlns:csw=\"http://www.opengis.net/cat/csw/2.0.2\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:dct=\"http://purl.org/dc/terms/\" xmlns:gmd=\"http://www.isotc211.org/2005/gmd\" xmlns:gml=\"http://www.opengis.net/gml\" xmlns:ows=\"http://www.opengis.net/ows\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:mc=\"http://schema.mapcolonies.com/raster\" version=\"2.0.2\" xsi:schemaLocation=\"http://www.opengis.net/cat/csw/2.0.2 http://schemas.opengis.net/csw/2.0.2/CSW-discovery.xsd\">\n      <csw:SearchStatus timestamp=\"2022-02-15T15:08:58Z\"/>\n      <csw:SearchResults numberOfRecordsMatched=\"2\" numberOfRecordsReturned=\"1\" nextRecord=\"2\" recordSchema=\"http://schema.mapcolonies.com/raster\" elementSet=\"full\">\n          <mc:MCRasterRecord>\n              <mc:classification>4</mc:classification>\n              <mc:creationDateUTC>2022-02-13T13:04:23Z</mc:creationDateUTC>\n              <mc:description>World Wide 2020</mc:description>\n              <mc:footprint>{\"type\":\"Polygon\",\"coordinates\":[[[-180,-90],[-180,90],[180,90],[180,-90],[-180,-90]]]}</mc:footprint>\n              <mc:minHorizontalAccuracyCE90>3</mc:minHorizontalAccuracyCE90>\n              <mc:id>3b3164a7-280d-4392-a82f-d60a76e69092</mc:id>\n              <mc:ingestionDate>2022-02-13T13:04:23Z</mc:ingestionDate>\n              <mc:insertDate>2022-02-13T13:04:41Z</mc:insertDate>\n              <mc:mimeType>image/jpeg</mc:mimeType>\n              <mc:links scheme=\"WMS\" name=\"ORTHOPHOTO_MOSAIC_BASE\" description=\"\">'[YOUR_MAPPROXY_URL]/service?REQUEST=GetCapabilities'</mc:links>\n              <mc:links scheme=\"WMS_BASE\" name=\"ORTHOPHOTO_MOSAIC_BASE\" description=\"\">'[YOUR_MAPPROXY_URL]/wms'</mc:links>\n              <mc:links scheme=\"WMTS\" name=\"ORTHOPHOTO_MOSAIC_BASE\" description=\"\">'[YOUR_MAPPROXY_URL]/wmts/1.0.0/WMTSCapabilities.xml'</mc:links>\n              <mc:links scheme=\"WMTS_KVP\" name=\"ORTHOPHOTO_MOSAIC_BASE\" description=\"\">'[YOUR_MAPPROXY_URL]/service?REQUEST=GetCapabilities&SERVICE=WMTS'</mc:links>\n              <mc:links scheme=\"WMTS_BASE\" name=\"ORTHOPHOTO_MOSAIC_BASE\" description=\"\">'[YOUR_MAPPROXY_URL]/wmts'</mc:links>\n              <mc:maxResolutionMeter>0.1</mc:maxResolutionMeter>\n              <mc:producerName>PRODUCER</mc:producerName>\n              <mc:productBBox>-180,-90,180,90</mc:productBBox>\n              <mc:productId>ORTHOPHOTO_MOSAIC_BASE</mc:productId>\n              <mc:productName>אורתופוטו מתעדכן</mc:productName>\n              <mc:productType>OrthophotoBest</mc:productType>\n              <mc:productVersion>1.0</mc:productVersion>\n              <mc:region>World</mc:region>\n              <mc:maxResolutionDeg>0.000171661376953125</mc:maxResolutionDeg>\n              <mc:sensors>UNDEFINED</mc:sensors>\n              <mc:imagingTimeEndUTC>2020-05-21</mc:imagingTimeEndUTC>\n              <mc:imagingTimeBeginUTC>2020-05-21</mc:imagingTimeBeginUTC>\n              <mc:SRS>4326</mc:SRS>\n              <mc:SRSName>WGS84GEO</mc:SRSName>\n              <mc:transparency>OPAQUE</mc:transparency>\n              <mc:type>RECORD_RASTER</mc:type>\n              <mc:updateDateUTC>2022-02-13T13:03:07Z</mc:updateDateUTC>\n              <ows:BoundingBox crs=\"urn:x-ogc:def:crs:EPSG:6.11:4326\" dimensions=\"2\">\n                  <ows:LowerCorner>-180.0 90.0</ows:LowerCorner>\n                  <ows:UpperCorner>180.0 90.0</ows:UpperCorner>\n              </ows:BoundingBox>\n          </mc:MCRasterRecord>\n      </csw:SearchResults>\n  </csw:GetRecordsResponse>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Get layer URI (Step 3)"],
+          "anchor": "step-3",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<mc:links scheme=\"WMTS\" name=\"[desired_layer_identifier]\" description=\"\">\n  '[RASTER_SERVING_SERVICE_URL]/wmts/1.0.0/WMTSCapabilities.xml'\n</mc:links>\n<mc:links scheme=\"WMTS_KVP\" name=\"[desired_layer_identifier]\" description=\"\">\n  '[RASTER_SERVING_SERVICE_URL]/service?REQUEST=GetCapabilities&SERVICE=WMTS'\n</mc:links>\n<mc:links scheme=\"WMTS_BASE\" name=\"[desired_layer_identifier]\" description=\"\">\n  '[RASTER_SERVING_SERVICE_URL]/wmts'\n</mc:links>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Get Layer Capabilities (Step 4)"],
+          "anchor": "step-4",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<mc:links scheme=\"WMTS\" name=\"[desired_layer_identifier]\" description=\"\">\n  '[RASTER_SERVING_SERVICE_URL]/wmts/1.0.0/WMTSCapabilities.xml'\n</mc:links>"
+            },
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<mc:links scheme=\"WMTS_KVP\" name=\"[desired_layer_identifier]\" description=\"\">\n  '[RASTER_SERVING_SERVICE_URL]/service?REQUEST=GetCapabilities&SERVICE=WMTS'\n</mc:links>"
+            },
+            {
+              "type": "text",
+              "text": "Make a GET request to this link. The response contains the details of **all** available layers in following format:\n\nIn the Response, look for layer where `<ows:Identifier>` is equal to the [previously](#step-3) saved `[desired_layer_identifier]`.\n\nYou can read more about ***GetCapabilities*** OGC format [here](http://docs.opengeospatial.org/is/13-082r2/13-082r2.html) 🌐\n\nYou need to **save** the `style` `ows:Identifier`, `Format` and `TileMatrixSet` values in order to consume the layer later on [Step 5](#step-5).\n\n**Info:** Alternative to [Step 3](#step-3), you may get the layer consumption url from the `<ResourceURL/>` element under the `<Layer/>` element. This gives a `WMTS` url template."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Construct Client side layer (Step 5)"],
+          "anchor": "step-5",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Now, after you got all the values that you need by querying our `catalog` and `Map Server` capabilities, lets actually use it in order to display it in real map viewer / application (clients).\n\n**Warning:** **Below examples are based on `Pseudo code`, you will have to adapt it in your own application to make it work.**\n\n**Warning:** **Important:** only **query parameter** `token` is currently supported"
+            },
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "...\n...\n...\n\nconst catalogLayer = new Cesium.WebMapTileServiceImageryProvider({\n      url : '<LAYER_WMTS_URL>',                         // from Step_3 or Step_4\n      /*********************************************************************************/\n      /********     WHEN AUTH IS REQUIRED                                       ********/\n      /*********************************************************************************/\n      // url:new Cesium.Resource({\n      //  url: '<LAYER_WMTS_URL>',                      // from Step_3 or Step_4\n      //  headers: { 'X-API-KEY': RASTER_TOKEN },       // received RASTER auth token\n      //  queryParameters: { 'token': RASTER_TOKEN },   // received RASTER auth token -\n      //}),\n      layer : '[desired_layer_identifier]',             // from Step_3\n      style : '<LAYER_STYLE>',                          // from Step_4\n      format : '<LAYER_FORMAT>',                        // from Step_4\n      tileMatrixSetID : '<LAYER_TILE_MATRIX_SET_ID>',   // from Step_4\n      /*********************************************************************************/\n      /********     TILING SCHEME SHOULD BE 2 x 1                               ********/\n      /*********************************************************************************/\n      tilingScheme: new Cesium.GeographicTilingScheme(),\n      /*********************************************************************************/\n      /********     EXTENT SHOULD BE AS MUCH AS CLOSE TO LAYER ORIGIN FOOTPRINT ********/\n      /*********************************************************************************/\n      rectangle : <LAYER_EXTENT>,                       // from Step_2\n    });\n\nmap.addLayer(catalogLayer);\n...\n...\n..."
+            },
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "  import L from \"leaflet\";\n    ...\n    ...\n    ...\n    //urlTemplate example: https://maps/api/raster/v1/wmts/test-orthophoto/{TileMatrixSet}/{TileMatrix}{TileCol}/{TileRow}.jpeg\n    const parser = (urlTemplate) => {\n      return wmtsUrl\n    .replace(\"{TileMatrixSet}\", '<LAYER_TILE_MATRIX_SET_ID>')         // from Step_4\n    .replace(\"{TileMatrix}\", \"{z}\")\n    .replace(\"{TileRow}\", \"{y}\")\n    .replace(\"{TileCol}\", \"{x}\");\n    }\n\n    const bounds = L.latLngBounds([\n      [extent[1], extent[0]],                                         // from Step_2\n      [extent[3], extent[2]],                                         // from Step_2\n    ]);\n\n    const urlTemplate = '<LAYER_WMTS_URL>'                            // from Step_3 or Step_4\n    const parsedUrl = parser(urlTemplate)\n\n    const map = L.map(\"map\", { crs: L.CRS.EPSG4326 }).setView([0, 0], 0);\n                                                                      //in case of queryParameter authentication:\n    const layer = L.tileLayer(parsedUrl + '?token=<TOKEN>',{         // received RASTER auth token\n      id : '<DESIRED_LAYER_IDENTIFIER>',                              // from Step_3\n      bounds\n    })\n\n    map.addLayer(layer);\n    ...\n    ...\n    ..."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Construct Client side layer (Step 5)", "Leaflet (1.x)"],
+          "anchor": "leaflet-1x",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "**Note:** For **headers api key** see the following link: [https://github.com/PaulLeCam/react-leaflet/issues/852#issuecomment-1495774676](https://github.com/PaulLeCam/react-leaflet/issues/852#issuecomment-1495774676)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/Raster/overview",
+      "title": "Raster",
+      "sections": [
+        {
+          "headingPath": ["Terms"],
+          "anchor": "terms",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "| Term | Description |\n| --- | --- |\n| **Raster Geodetic Datum** | World Geodetic System of WGS 84 (also known as WGS 1984 ensemble: EPSG:4326 for 2D coordinate reference system (CRS)) |\n| **Raster Map projection** | Latitude / Longitude Projection |\n| **Raster Best Practice Protocol** | WMTS |\n| **Raster Tiling scheme** | InspireCRS84Quad (World CRS84 TileMatrixSet), That tiling schemes consists of two 256x256 tiles at its zoom level 0, in EPSG:4326 CRS, with extent in longitude in the range [-180,180] and in latitude in the range [-90,90]. |\n| **Raster Tile Size** | 256*256 |\n| **Raster Tile Format** | PNG / JPEG |\n| **Auth token** | A JWT token (you can aquire it by contacting our product owner) for raster services passed via http QUERY_PARAM. There are different kinds of token permissions (raster catalog, map, export, etc.. services) |\n| **Zoom Level** | The layer zoom level is determined by the field *mc:maxResolutionDeg*, the zoom level is calculated by the tiling scheme below (Pixel Size (degrees) is maxResolutionDeg), for example, for the following *mc:maxResolutionDeg* 2.14577E-05 >= resolution > 1.07288E-05 a zoom level of **15** will be created. |"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/Raster/services/LayerParts/layer-parts",
+      "title": "Layer Parts 🧩",
+      "sections": [
+        {
+          "headingPath": ["Layer Parts Service 🧩", "General", "WFS implementation"],
+          "anchor": "wfs-implementation",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Raster layer parts service uses the [WFS](/docs/ogc/protocols/ogc-wfs) protocol which is a **READ-ONLY** Web Feature Service. it provides facilities for searching and retrieving feature data with the `GetCapabilities`, `DescribeFeatureType` and `GetFeature` operations all other operations are invalid.\n\nFor the full capabilities provided by the service see [GetCapabilities](/docs/ogc/protocols/ogc-wfs#getcapabilities)\n\nWFS partitions the queryable data into feature types each feature type has its own attributes describing the structure of the data itself. For the description of a feature type see [DescribeFeatureType](/docs/ogc/protocols/ogc-wfs#describefeaturetype)\n\nFinally, Features can be retrieved with the [GetFeature](/docs/ogc/protocols/ogc-wfs#getfeature) operation. the request returns a collection of geographic feature instances filtered according to a criteria set by the requesting client.\n\n**Important:** **In layer parts, each feature represents a single polygon**\n\n**Authentication:** **Authentication must be integrated in order to communicate with Map and Catalog services.**\n**See the principles [here](/docs/MapColonies/authentication)**"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Layer Parts Service 🧩", "GetCapabilities", "List WFS capabilities and find available FeaturesTypes"],
+          "anchor": "list-wfs-capabilities-and-find-available-featurestypes",
+          "blocks": [
+            {
+              "type": "code",
+              "language": null,
+              "code": "<LAYER_PARTS_QUERY_SERVICE_URL>/wfs?\n    service=wfs&\n    version=2.0.0&\n    request=GetCapabilities&\n    token=<TOKEN>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Layer Parts Service 🧩", "DescribeFeatureType", "Explore featureType 'ORTHOPHOTO_BEST-OrthophotoBest' layer"],
+          "anchor": "explore-featuretype-orthophoto_best-orthophotobest-layer",
+          "blocks": [
+            {
+              "type": "code",
+              "language": null,
+              "code": "<LAYER_PARTS_QUERY_SERVICE_URL>/wfs?\n    service=wfs&\n    version=2.0.0&\n    request=DescribeFeatureType&\n    typeName=ORTHOPHOTO_BEST-OrthophotoBest&\n    outputFormat=application/json&\n    token=<TOKEN>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Layer Parts Service 🧩", "GetFeature", "Limit response feature count"],
+          "anchor": "limit-response-feature-count",
+          "blocks": [
+            {
+              "type": "code",
+              "language": null,
+              "code": "<LAYER_PARTS_QUERY_SERVICE_URL>/wfs?\n    service=wfs&\n    version=2.0.0&\n    request=GetFeature&\n    count=2&\n    typeName=ORTHOPHOTO_BEST-OrthophotoBest&\n    outputFormat=application/json&\n    token=<TOKEN>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Layer Parts Service 🧩", "GetFeature", "Pagination"],
+          "anchor": "pagination",
+          "blocks": [
+            {
+              "type": "code",
+              "language": null,
+              "code": "<LAYER_PARTS_QUERY_SERVICE_URL>/wfs?token=<TOKEN>"
+            },
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<wfs:GetFeature service=\"WFS\" version=\"2.0.0\" xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd\" count=\"4\" startIndex=\"3\" outputFormat=\"application/json\">\n    <wfs:Query typeNames=\"layer_parts:ORTHOPHOTO_BEST-OrthophotoBest\">\n        <fes:Filter>\n            <fes:PropertyIsEqualTo>\n               <fes:ValueReference>productId</fes:ValueReference>\n               <fes:Literal>ORTHOPHOTO_BEST</fes:Literal>\n            </fes:PropertyIsEqualTo>\n\n        </fes:Filter>\n    </wfs:Query>\n</wfs:GetFeature>"
+            },
+            {
+              "type": "code",
+              "language": "json",
+              "code": "{\n    \"type\": \"FeatureCollection\",\n    \"features\": [\n        {\n            \"type\": \"Feature\",\n            \"id\": \"ORTHOPHOTO_BEST-OrthophotoBest.ce2c1c30-6f0f-46cf-a2d1-b14b52088ad0\",\n            \"geometry\": {\n                \"type\": \"Polygon\",\n                \"coordinates\": [\n                    [\n                        [\n                            35.3664,\n                            32.1381\n                        ],\n                        [\n                            35.1511,\n                            32.1381\n                        ],\n                        [\n                            35.1511,\n                            32.3249\n                        ],\n                        [\n                            35.3664,\n                            32.3249\n                        ],\n                        [\n                            35.3664,\n                            32.1381\n                        ]\n                    ]\n                ]\n            },\n            \"geometry_name\": \"footprint\",\n            \"properties\": {\n                \"id\": \"ce2c1c30-6f0f-46cf-a2d1-b14b52088ad0\",\n                \"catalogId\": \"a1b6dd1c-c77c-42e6-a00a-306b67bcdebf\",\n                \"productId\": \"ORTHOPHOTO_BEST\",\n                \"productType\": \"OrthophotoBest\",\n                \"sourceId\": \"MAS_5_ORT_240115-11.1\",\n                \"sourceName\": \"O_ayosh_w84geo_Apr17-Jun22_gpkg_0.07\",\n                \"productVersion\": \"4.0\",\n                \"ingestionDateUtc\": \"2024-09-15T12:27:40.974Z\",\n                \"imagingTimeBeginUtc\": \"2021-06-11T02:00:00Z\",\n                \"imagingTimeEndUtc\": \"2021-06-11T02:00:00Z\",\n                \"resolutionDegree\": 0.00000536441802978516,\n                \"resolutionMeter\": 0.7,\n                \"sourceResolutionMeter\": 0.07,\n                \"horizontalAccuracyCe90\": 4,\n                \"sensors\": \"OTHER\",\n                \"countries\": \"\",\n                \"cities\": \"\",\n                \"description\": \"some description\"\n            },\n            \"bbox\": [\n                35.1511,\n                32.1381,\n                35.3664,\n                32.3249\n            ]\n        }\n    ],\n    \"totalFeatures\": 7,\n    \"numberMatched\": 7,\n    \"numberReturned\": 1,\n    \"timeStamp\": \"2024-11-12T11:39:18.579Z\",\n    \"links\": [\n        {\n            \"title\": \"previous page\",\n            \"type\": \"application/json\",\n            \"rel\": \"previous\",\n            \"href\": \"https://layer-parts.mapcolonies.net/api/raster/v1/wfs?FILTER=%28%3Cfes%3AFilter%20xmlns%3Axs%3D%22http%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%22%20xmlns%3Afes%3D%22http%3A%2F%2Fwww.opengis.net%2Ffes%2F2.0%22%20xmlns%3Agml%3D%22http%3A%2F%2Fwww.opengis.net%2Fgml%2F3.2%22%3E%3Cfes%3APropertyIsEqualTo%20matchAction%3D%22Any%22%20matchCase%3D%22true%22%3E%3Cfes%3AValueReference%3EproductId%3C%2Ffes%3AValueReference%3E%3Cfes%3ALiteral%3EORTHOPHOTO_BEST%3C%2Ffes%3ALiteral%3E%3C%2Ffes%3APropertyIsEqualTo%3E%3C%2Ffes%3AFilter%3E%29&REQUEST=GetFeature&RESULTTYPE=RESULTS&OUTPUTFORMAT=application%2Fjson&VERSION=2.0.0&TYPENAMES=%28layer_parts%3AORTHOPHOTO_BEST-OrthophotoBest%29&SERVICE=WFS&COUNT=3&STARTINDEX=0\"\n        }\n    ],\n    \"crs\": {\n        \"type\": \"name\",\n        \"properties\": {\n            \"name\": \"urn:ogc:def:crs:EPSG::4326\"\n        }\n    },\n    \"bbox\": [\n        35.1511,\n        32.1381,\n        35.3664,\n        32.3249\n    ]\n}"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Layer Parts Service 🧩", "GetFeature", "Sorting"],
+          "anchor": "sorting",
+          "blocks": [
+            {
+              "type": "code",
+              "language": null,
+              "code": "<LAYER_PARTS_QUERY_SERVICE_URL>/wfs?\n    service=wfs&\n    version=2.0.0&\n    request=GetFeature&\n    typeNames=ORTHOPHOTO_BEST-OrthophotoBest&\n    sortBy=productVersion&\n    outputFormat=application/json&\n    token=<TOKEN>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Layer Parts Service 🧩", "GetFeature", "Query by geographical limits"],
+          "anchor": "query-by-geographical-limits",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\n<wfs:GetFeature xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:sf=\"http://www.openplans.org/spearfish\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" service=\"WFS\" version=\"2.0.0\" count=\"2\" xsi:schemaLocation=\"http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd\" outputFormat=\"application/json\">\n    <wfs:Query typeNames=\"layer_parts:ORTHOPHOTO_BEST-OrthophotoBest\">\n        <fes:Filter>\n            <fes:Intersects>\n                <fes:ValueReference>footprint</fes:ValueReference>\n                <gml:Polygon gml:id=\"polygon.1\" srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\">\n                    <gml:exterior>\n                        <gml:LinearRing>\n                            <gml:posList>\n                                35.34244 32.2543 34.92215 32.2543 34.9221 31.8823 35.34244 31.8823 35.34244 32.2543\n                            </gml:posList>\n                        </gml:LinearRing>\n                    </gml:exterior>\n                </gml:Polygon>\n            </fes:Intersects>\n        </fes:Filter>\n    </wfs:Query>\n</wfs:GetFeature>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Layer Parts Service 🧩", "GetFeature", "Combining multiple filters"],
+          "anchor": "combining-multiple-filters",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<wfs:GetFeature service=\"WFS\" version=\"2.0.0\" xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd\" count=\"4\" outputFormat=\"application/json\">\n    <wfs:Query typeNames=\"layer_parts:ORTHOPHOTO_BEST-OrthophotoBest\">\n        <fes:Filter>\n            <And>\n            <fes:PropertyIsEqualTo>\n               <fes:ValueReference>sensors</fes:ValueReference>\n               <fes:Literal>OTHER</fes:Literal>\n            </fes:PropertyIsEqualTo>\n                        <fes:PropertyIsGreaterThan>\n               <fes:ValueReference>resolutionMeter</fes:ValueReference>\n               <fes:Literal>0.06</fes:Literal>\n            </fes:PropertyIsGreaterThan>\n            </And>\n        </fes:Filter>\n    </wfs:Query>\n</wfs:GetFeature>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Layer Parts Service 🧩", "GetFeature", "Get feature count"],
+          "anchor": "get-feature-count",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "plaintext",
+              "code": "<LAYER_PARTS_QUERY_SERVICE_URL>/wfs?\n    service=wfs&\n    version=2.0.0&\n    request=GetFeature&\n    typeNames=ORTHOPHOTO_BEST-OrthophotoBest&\n    resultType=hits&\n    token=<TOKEN>"
+            },
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<wfs:FeatureCollection \n  xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" \n  xmlns:fes=\"http://www.opengis.net/fes/2.0\" \n  xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" \n  xmlns:gml=\"http://www.opengis.net/gml/3.2\" \n  xmlns:ows=\"http://www.opengis.net/ows/1.1\" \n  xmlns:xlink=\"http://www.w3.org/1999/xlink\" \n  xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" \n  next=\"https://layer-parts-int/api/raster/v1/wfs?RESULTTYPE=results&REQUEST=GetFeature&OUTPUTFORMAT=application%2Fjson&VERSION=2.0.0&TYPENAMES=ORTHOPHOTO_BEST-OrthophotoBest&SERVICE=wfs&STARTINDEX=0\" \n  numberMatched=\"21\" \n  numberReturned=\"0\" \n  timeStamp=\"2025-01-27T15:27:43.495Z\" \n  xsi:schemaLocation=\"http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd\"/>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/Raster/services/map-service",
+      "title": "Map 🗺️",
+      "sections": [
+        {
+          "headingPath": ["Map Service 🗺️"],
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The raster map service uses the [WMTS](/docs/ogc/protocols/ogc-wmts) protocol which is a READ-ONLY Web Map Tile Service. It's a standard protocol for serving pre-rendered or run-time computed georeferenced map tiles over the Internet.\n\nIt provides facilities for searching and retrieving raster layers data with the `GetCapabilities` and `GetTile` operations, all other operations are invalid. For the full capabilities provided by the service see [GetCapabilities](#getcapabilities)\n\n**Info:** **Authentication must be integrated in order to communicate with Map and Catalog services.**\n**See the principles [here](/docs/MapColonies/authentication)**"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Map Service 🗺️", "GetCapabilities"],
+          "anchor": "getcapabilities",
+          "blocks": [
+            {
+              "type": "code",
+              "language": null,
+              "code": "GET request\n\nhttps://ows.terrestris.de/osm/service?\nREQUEST=GetCapabilities&\nSERVICE=WMTS"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Map Service 🗺️", "GetCapabilities", "WMTS layer consumption example"],
+          "anchor": "wmts-layer-consumption-example",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "`<MAP_SERVER_RASTER_URL>/wmts/{Layer}/{TileMatrixSet}/{TileMatrix}/{TileCol}/{TileRow}.png`\n\n**{Layer}** - the name of the layer (ex. ***Ortho_25cm***)\n\n**{TileMatrixSet}** - define the grid name of the layer,\n\n**Tip:** **How to get Grid name?** Grid name (`TileMatrixSet`) can be reached by **GetCapabilities** response [Raster - Get Started / Step 4](/docs/MapColonies/Raster/Guides/raster-getting-started#step-4)\n\nSee `<TileMatrixSetLink>` element for supported Grid names.\n\n**{TileMatrix}** - define the zoom level (Z)\n\n**{TileCol}** - define the column (X)\n\n**{TileRow}** - define the row (Y)\n\nFinal request example: `<MAP_SERVER_RASTER_URL>/wmts/bluemarble-1.0-OrthophotoHistory/newGrids/2/0/2.png?token=<TOKEN>` Will bring a requested tile image\n\n**Danger:** **Do not change** the `/{TileMatrixSet}/{TileMatrix}/{TileCol}/{TileRow}.png` with custom values while consuming in applications - see examples below."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Map Service 🗺️", "GetTile"],
+          "anchor": "gettile",
+          "blocks": [
+            {
+              "type": "code",
+              "language": null,
+              "code": "GET request\n\nhttp://cite.deegree.org/deegree-webservices-3.4-RC3/services/wmts100?\nservice=WMTS&\nrequest=GetTile&\nversion=1.0.0&\nLayer=cite&\nStyle=default&\nFormat=image/png&\nTileMatrixSet=InspireCrs84Quad&\nTileMatrix=17&\nTileRow=4&\nTileCol=4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/Raster/services/raster-export",
+      "title": "Export 📦",
+      "sections": [
+        {
+          "headingPath": ["Export Service 📦", "Files structure", "GPKG"],
+          "anchor": "gpkg",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "SQLite DB file that contains all the necessary tiles for more details view:\n\n- **[http://www.geopackage.org/spec/](http://www.geopackage.org/spec/)**\n- **[https://www.sqlite.org/index.html](https://www.sqlite.org/index.html)**\n\nOur specification consists of the following:\n\n- [Terms & Abbreviations](/docs/KnowledgeBase/terms)\n- [Tiling scheme](/docs/MapColonies/Raster/overview/#raster-tiling-scheme-in-detail) (World CRS84 TileMatrixSet)\n- file extension: \".gpkg\""
+            }
+          ]
+        },
+        {
+          "headingPath": ["Export Service 📦", "Files structure", "Appendix"],
+          "anchor": "appendix",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "{\n  \"catalogRecordID\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\n  \"domain\": \"RASTER\",\n  \"ROI\": {\n    \"type\": \"FeatureCollection\",\n    \"features\": [\n      {\n        \"type\": \"Feature\",\n        \"properties\": {\n          \"additionalProp1\": \"string\",\n          \"additionalProp2\": \"string\",\n          \"additionalProp3\": \"string\"\n        },\n        \"geometry\": {\n          \"type\": \"Polygon\",\n          \"coordinates\": [\n            [\n              [\n                0,\n                0\n              ]\n            ]\n          ]\n        }\n      }\n    ]\n  },\n  \"artifactCRS\": \"4326\",\n  \"description\": \"string\",\n  \"keywords\": {\n    \"foo\": \"kuku\"\n  },\n  \"parameters\": {\n    \"foo\": \"kuku\"\n  },\n  \"webhook\": [\n    {\n      \"events\": [\n        \"TASK_COMPLETED\"\n      ],\n      \"url\": \"https://webhook.com\"\n    }\n  ],\n  \"id\": 0,\n  \"estimatedSize\": 0,\n  \"estimatedTime\": 0,\n  \"status\": \"COMPLETED\",\n  \"errorReason\": \"\",\n  \"progress\": 100,\n  \"artifacts\": [\n    {\n      \"type\": \"GPKG\",\n      \"name\": \"string\",\n      \"size\": 124215121,\n      \"url\": \"https://download.com/file\"\n    }\n  ],\n  \"createdAt\": \"2023-09-14T09:28:05.315Z\",\n  \"expiredAt\": \"2023-09-14T09:28:05.315Z\",\n  \"finishedAt\": \"2023-09-14T09:28:05.315Z\"\n}"
+            },
+            {
+              "type": "code",
+              "language": "json",
+              "code": "{\n  \"catalogRecordID\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\n  \"domain\": \"RASTER\",\n  \"ROI\": {\n    \"type\": \"FeatureCollection\",\n    \"features\": [\n      {\n        \"type\": \"Feature\",\n        \"properties\": {\n          \"additionalProp1\": \"string\",\n          \"additionalProp2\": \"string\",\n          \"additionalProp3\": \"string\"\n        },\n        \"geometry\": {\n          \"type\": \"Polygon\",\n          \"coordinates\": [\n            [\n              [\n                0,\n                0\n              ]\n            ]\n          ]\n        }\n      }\n    ]\n  },\n  \"artifactCRS\": \"4326\",\n  \"description\": \"string\",\n  \"keywords\": {\n    \"foo\": \"kuku\"\n  },\n  \"parameters\": {\n    \"foo\": \"kuku\"\n  },\n  \"webhook\": [\n    {\n      \"events\": [\n        \"TASK_COMPLETED\"\n      ],\n      \"url\": \"https://webhook.com\"\n    }\n  ],\n  \"id\": 0,\n  \"estimatedSize\": 0,\n  \"estimatedTime\": 0,\n  \"status\": \"IN_PROGRESS\",\n  \"errorReason\": \"\",\n  \"progress\": 70,\n  \"artifacts\": [\n  ],\n  \"createdAt\": \"2023-09-14T09:28:05.315Z\",\n  \"expiredAt\": \"2023-09-14T09:28:05.315Z\",\n  \"finishedAt\": \"2023-09-14T09:28:05.315Z\"\n}"
+            },
+            {
+              "type": "code",
+              "language": "json",
+              "code": "{\n  \"catalogRecordID\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\n  \"domain\": \"RASTER\",\n  \"ROI\": {\n    \"type\": \"FeatureCollection\",\n    \"features\": [\n      {\n        \"type\": \"Feature\",\n        \"properties\": {\n          \"additionalProp1\": \"string\",\n          \"additionalProp2\": \"string\",\n          \"additionalProp3\": \"string\"\n        },\n        \"geometry\": {\n          \"type\": \"Polygon\",\n          \"coordinates\": [\n            [\n              [\n                0,\n                0\n              ]\n            ]\n          ]\n        }\n      }\n    ]\n  },\n  \"artifactCRS\": \"4326\",\n  \"description\": \"string\",\n  \"keywords\": {\n    \"foo\": \"kuku\"\n  },\n  \"parameters\": {\n    \"foo\": \"kuku\"\n  },\n  \"webhook\": [\n    {\n      \"events\": [\n        \"TASK_COMPLETED\"\n      ],\n      \"url\": \"https://webhook.com\"\n    }\n  ],\n  \"id\": 0,\n  \"estimatedSize\": 0,\n  \"estimatedTime\": 0,\n  \"status\": \"COMPLETED\",\n  \"errorReason\": \"\",\n  \"progress\": 100,\n  \"artifacts\": [\n    {\n      \"type\": \"GPKG\",\n      \"name\": \"string\",\n      \"size\": 124215121,\n      \"url\": \"https://download.com/file\"\n    }\n  ],\n  \"createdAt\": \"2023-09-14T09:28:05.315Z\",\n  \"expiredAt\": \"2023-09-14T09:28:05.315Z\",\n  \"finishedAt\": \"2023-09-14T09:28:05.315Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/authentication",
+      "title": "Authentication",
+      "sections": [
+        {
+          "headingPath": [],
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In order to make requests either as a service or a client, you will need to identify yourself with a `token`. The `token` should be used in **every** request to our services and will allow you to access our services in accordance to the permissions that were given to you.\n\n**All services** will require an `API Token`, it will be specified in each service description.\n\n**Warning:** The token might have an **expiration date**."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Supplying the token"],
+          "anchor": "supplying-the-token",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "When making any request, you need to add a special **header** or **query parameter** in which you supply the token.\n\n| **How we supply the token** | **Name** |\n| --- | --- |\n| Query | token |\n| Header | x-api-key |\n\n**Info:** **Important:** Some services support only one of the above methods for supplying a `token`."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Using the token as a query parameter"],
+          "anchor": "using-the-token-as-a-query-parameter",
+          "blocks": [
+            {
+              "type": "code",
+              "language": null,
+              "code": "<SERVICE_URL>/SUB/PATH?token=<TOKEN>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Using the token as a header"],
+          "anchor": "using-the-token-as-a-header",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location --request <HTTP_METHOD> '<SERVICE_URL>' --header 'x-api-key: <TOKEN>'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/openstreetmap/nominatim/Osm-AddressLookup-API",
+      "title": "Address Lookup API",
+      "sections": [
+        {
+          "headingPath": ["Address lookup", "Parameters"],
+          "anchor": "parameters",
+          "blocks": [
+            {
+              "type": "code",
+              "language": null,
+              "code": "  <VECTOR_NOMINATIM_SERVICE_URL>/lookup?osm_ids=[N|W|R]<value>,…,…,&<params>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Address lookup", "Examples", "XML"],
+          "anchor": "xml",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "[<VECTOR-NOMINATIM-SERVICE_URL>/lookup?osm_ids=R7116646,W551414758,N4976386821](/docs/MapColonies/openstreetmap/nominatim/<VECTOR-NOMINATIM-SERVICE_URL>/lookup?osm_ids=R7116646,W551414758,N4976386821)"
+            },
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "  <lookupresults timestamp=\"Tue, 24 Jan 23 06:41:19 +0000\"\n    attribution=\"Data © OpenStreetMap contributors, ODbL 1.0. http://www.openstreetmap.org/copyright\"\n    querystring=\"R7116646,W551414758,N4976386821\" more_url=\"\">\n    <place place_id=\"308733271\" osm_type=\"relation\" osm_id=\"7116646\" place_rank=\"30\" address_rank=\"30\"\n      boundingbox=\"31.7805304,31.7816054,35.2033623,35.2046501\" lat=\"31.78107505\"\n      lon=\"35.20375223509767\"\n      display_name=\"Supreme Court of Israel, Rotschild, Kiryat HaMemshalah, Jerusalem, Jerusalem Subdistrict, Jerusalem District, 9432301, Israel\"\n      class=\"amenity\" type=\"courthouse\" importance=\"0.24232784765904\">\n      <amenity>Supreme Court of Israel</amenity>\n      <road>Rotschild</road>\n      <suburb>Kiryat HaMemshalah</suburb>\n      <city>Jerusalem</city>\n      <state_district>Jerusalem Subdistrict</state_district>\n      <state>Jerusalem District</state>\n      <ISO3166-2-lvl4>IL-JM</ISO3166-2-lvl4>\n      <postcode>9432301</postcode>\n      <country>Israel</country>\n      <country_code>il</country_code>\n    </place>\n    <place place_id=\"222933834\" osm_type=\"way\" osm_id=\"551414758\" place_rank=\"30\" address_rank=\"30\"\n      boundingbox=\"31.7760076,31.776938,35.2048741,35.2059629\" lat=\"31.776474049999997\"\n      lon=\"35.20538295033272\"\n      display_name=\"Knesset, Berman Square, Kiryat HaMemshalah, Jerusalem, Jerusalem Subdistrict, Jerusalem District, 9107202, Israel\"\n      class=\"office\" type=\"government\" importance=\"0.34176259084946\">\n      <office>Knesset</office>\n      <road>Berman Square</road>\n      <suburb>Kiryat HaMemshalah</suburb>\n      <city>Jerusalem</city>\n      <state_district>Jerusalem Subdistrict</state_district>\n      <state>Jerusalem District</state>\n      <ISO3166-2-lvl4>IL-JM</ISO3166-2-lvl4>\n      <postcode>9107202</postcode>\n      <country>Israel</country>\n      <country_code>il</country_code>\n    </place>\n    <place place_id=\"55796886\" osm_type=\"node\" osm_id=\"4976386821\" place_rank=\"30\" address_rank=\"30\"\n      boundingbox=\"32.0695874,32.0696874,34.7845255,34.7846255\" lat=\"32.0696374\" lon=\"34.7845755\"\n      display_name=\"Lehamim, 103, HaHashmonaim, Sarona Gardens, Tel Aviv, Bitsaron, Tel Aviv-Yafo, Tel Aviv Subdistrict, Tel Aviv District, 6713203, Israel\"\n      class=\"shop\" type=\"bakery\" importance=\"9.9999999999545E-6\">\n      <shop>Lehamim</shop>\n      <house_number>103</house_number>\n      <road>HaHashmonaim</road>\n      <suburb>Bitsaron</suburb>\n      <residential>Tel Aviv</residential>\n      <city>Tel Aviv-Yafo</city>\n      <state_district>Tel Aviv Subdistrict</state_district>\n      <state>Tel Aviv District</state>\n      <ISO3166-2-lvl4>IL-TA</ISO3166-2-lvl4>\n      <postcode>6713203</postcode>\n      <country>Israel</country>\n      <country_code>il</country_code>\n    </place>\n  </lookupresults>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Address lookup", "Examples", "JSON with extratags"],
+          "anchor": "json-with-extratags",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "[\n    {\n        \"place_id\": 119518296,\n        \"licence\": \"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright\",\n        \"osm_type\": \"way\",\n        \"osm_id\": 44296789,\n        \"boundingbox\": [\n            \"31.7775552\",\n            \"31.777817\",\n            \"35.2019221\",\n            \"35.203181\"\n        ],\n        \"lat\": \"31.777682300000002\",\n        \"lon\": \"35.202551594501585\",\n        \"display_name\": \"Ministry of Finance, Rupin, Kiryat HaMemshalah, Jerusalem, Jerusalem Subdistrict, Jerusalem District, 9218812, Israel\",\n        \"class\": \"office\",\n        \"type\": \"government\",\n        \"importance\": 0.4438713827293206,\n        \"address\": {\n            \"office\": \"Ministry of Finance\",\n            \"road\": \"Rupin\",\n            \"suburb\": \"Kiryat HaMemshalah\",\n            \"city\": \"Jerusalem\",\n            \"state_district\": \"Jerusalem Subdistrict\",\n            \"state\": \"Jerusalem District\",\n            \"ISO3166-2-lvl4\": \"IL-JM\",\n            \"postcode\": \"9218812\",\n            \"country\": \"Israel\",\n            \"country_code\": \"il\"\n        },\n        \"extratags\": {\n            \"wikidata\": \"Q1707870\",\n            \"government\": \"ministry\",\n            \"building:levels\": \"7\"\n        }\n    }\n]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/openstreetmap/nominatim/Osm-Reverse-Search-API",
+      "title": "Reverse GeoCoding API",
+      "sections": [
+        {
+          "headingPath": ["Reverse Geocoding", "Parameters"],
+          "anchor": "parameters",
+          "blocks": [
+            {
+              "type": "code",
+              "language": null,
+              "code": "<VECTOR_NOMINATIM_SERVICE_URL>/reverse?lat=<value>&lon=<value>&<params>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Reverse Geocoding", "Parameters", "Output format"],
+          "anchor": "output-format",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "- `format=[xml|json|jsonv2|geojson|geocodejson]`\n\nSee [Place Output Formats](/docs/MapColonies/openstreetmap/nominatim/Osm-output-API) for details on each format. (Default: xml)\n\n- `json_callback=<string>`\n\nWrap JSON output in a callback function ([JSONP](https://en.wikipedia.org/wiki/JSONP)) i.e. `<string>(<json>)`. Only has an effect for JSON output formats."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Reverse Geocoding", "Examples"],
+          "anchor": "examples",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "  <reversegeocode timestamp=\"Mon, 23 Jan 23 12:44:51 +0000\"\n    attribution=\"Data © OpenStreetMap contributors, ODbL 1.0. http://www.openstreetmap.org/copyright\"\n    querystring=\"format=xml&lat=31.770454150126838&lon=35.20109340043129&zoom=18&addressdetails=1\">\n    <result place_id=\"19306678\" osm_type=\"node\" osm_id=\"2260660571\" lat=\"31.7704127\" lon=\"35.2010157\"\n      boundingbox=\"31.7703627,31.7704627,35.2009657,35.2010657\" place_rank=\"30\" address_rank=\"30\">18,\n      Nave Shaanan, Nayot, Jerusalem, Jerusalem Subdistrict, Jerusalem District, 9218812, Israel</result>\n    <addressparts>\n      <house_number>18</house_number>\n      <road>Nave Shaanan</road>\n      <suburb>Nayot</suburb>\n      <city>Jerusalem</city>\n      <state_district>Jerusalem Subdistrict</state_district>\n      <state>Jerusalem District</state>\n      <ISO3166-2-lvl4>IL-JM</ISO3166-2-lvl4>\n      <postcode>9218812</postcode>\n      <country>Israel</country>\n      <country_code>il</country_code>\n    </addressparts>\n  </reversegeocode>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Reverse Geocoding", "Examples", "Example with format=jsonv2"],
+          "anchor": "example-with-formatjsonv2",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "{\n    \"place_id\": 143009880,\n    \"licence\": \"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright\",\n    \"osm_type\": \"way\",\n    \"osm_id\": 149962182,\n    \"lat\": \"32.0691986\",\n    \"lon\": \"34.77800567065701\",\n    \"place_rank\": 30,\n    \"category\": \"building\",\n    \"type\": \"apartments\",\n    \"importance\": 0.00000999999999995449,\n    \"addresstype\": \"building\",\n    \"name\": null,\n    \"display_name\": \"109, Rothschild Boulevard, Tel Aviv, Lev Tel Aviv, Tel Aviv-Yafo, Tel Aviv Subdistrict, Tel Aviv District, 6527401, Israel\",\n    \"address\": {\n        \"house_number\": \"109\",\n        \"road\": \"Rothschild Boulevard\",\n        \"residential\": \"Tel Aviv\",\n        \"suburb\": \"Lev Tel Aviv\",\n        \"city\": \"Tel Aviv-Yafo\",\n        \"state_district\": \"Tel Aviv Subdistrict\",\n        \"state\": \"Tel Aviv District\",\n        \"ISO3166-2-lvl4\": \"IL-TA\",\n        \"postcode\": \"6527401\",\n        \"country\": \"Israel\",\n        \"country_code\": \"il\"\n    },\n    \"boundingbox\": [\n        \"32.0690938\",\n        \"32.0693033\",\n        \"34.7778663\",\n        \"34.778145\"\n    ]\n}"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Reverse Geocoding", "Examples", "Example with format=geojson"],
+          "anchor": "example-with-formatgeojson",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "{\n    \"type\": \"FeatureCollection\",\n    \"licence\": \"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright\",\n    \"features\": [\n        {\n            \"type\": \"Feature\",\n            \"properties\": {\n                \"place_id\": 161967817,\n                \"osm_type\": \"way\",\n                \"osm_id\": 219455608,\n                \"place_rank\": 30,\n                \"category\": \"building\",\n                \"type\": \"yes\",\n                \"importance\": 0.00000999999999995449,\n                \"addresstype\": \"building\",\n                \"name\": \"מחלקות ילדים א-ד\",\n                \"display_name\": \"מחלקות ילדים א-ד, אשפוז יום כירורגי, Be'er Sheva Innovation District, Gimel, Beer Sheva, Beersheba Subdistrict, South District, 8452566, Israel\",\n                \"address\": {\n                    \"building\": \"מחלקות ילדים א-ד\",\n                    \"road\": \"אשפוז יום כירורגי\",\n                    \"commercial\": \"Be'er Sheva Innovation District\",\n                    \"suburb\": \"Gimel\",\n                    \"city\": \"Beer Sheva\",\n                    \"state_district\": \"Beersheba Subdistrict\",\n                    \"state\": \"South District\",\n                    \"ISO3166-2-lvl4\": \"IL-D\",\n                    \"postcode\": \"8452566\",\n                    \"country\": \"Israel\",\n                    \"country_code\": \"il\"\n                }\n            },\n            \"bbox\": [\n                34.8012294,\n                31.2585054,\n                34.8016819,\n                31.2589849\n            ],\n            \"geometry\": {\n                \"type\": \"Point\",\n                \"coordinates\": [\n                    34.801452912210586,\n                    31.2586442\n                ]\n            }\n        }\n    ]\n}"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Reverse Geocoding", "Examples", "Example with format=geocodejson"],
+          "anchor": "example-with-formatgeocodejson",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "{\n  \"type\": \"FeatureCollection\",\n  \"geocoding\": {\n      \"version\": \"0.1.0\",\n      \"attribution\": \"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright\",\n      \"licence\": \"ODbL\",\n      \"query\": \"31.776713595353,35.234473935516\"\n  },\n  \"features\": [\n    {\n      \"type\": \"Feature\",\n      \"properties\": {\n        \"geocoding\": {\n          \"place_id\": 267010108,\n          \"osm_type\": \"way\",\n          \"osm_id\": 817206833,\n          \"type\": \"house\",\n          \"accuracy\": 0,\n          \"label\": \"Western Wall, Wilson's Arch, Jewish Quarter, Old City, Jerusalem, Jerusalem Subdistrict, Jerusalem District, 9511208, Israel\",\n          \"name\": \"Western Wall\",\n          \"country\": \"Israel\",\n          \"postcode\": \"9511208\",\n          \"state\": \"Jerusalem District\",\n          \"county\": \"Jerusalem Subdistrict\",\n          \"city\": \"Jerusalem\",\n          \"district\": \"Old City\",\n          \"locality\": \"Jewish Quarter\",\n          \"street\": \"Wilson's Arch\",\n          \"admin\": {\n            \"level4\": \"Jerusalem District\",\n            \"level5\": \"Jerusalem Subdistrict\",\n            \"level8\": \"Jerusalem\",\n            \"level9\": \"Old City\",\n            \"level10\": \"Jewish Quarter\"\n          }\n        }\n      },\n      \"geometry\": {\n        \"type\": \"Point\",\n        \"coordinates\": [\n          35.23446114230339,\n          31.776734949999998\n        ]\n      }\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/openstreetmap/nominatim/Osm-Search-API",
+      "title": "Search API",
+      "sections": [
+        {
+          "headingPath": ["Search queries", "Parameters"],
+          "anchor": "parameters",
+          "blocks": [
+            {
+              "type": "code",
+              "language": null,
+              "code": "   <VECTOR_NOMINATIM_SERVICE_URL>/search?<params>"
+            },
+            {
+              "type": "text",
+              "text": "The search term may be specified with two different sets of parameters:\n\n- `q=<query>`\n  Free-form query string to search for.\n  Free-form queries are processed first left-to-right and then right-to-left if that fails. So you may search for [pilkington avenue, birmingham](/docs/MapColonies/openstreetmap/nominatim/<VECTOR-NOMINATIM-SERVICE_URL>/search?q=pilkington+avenue,birmingham) as well as for [birmingham, pilkington avenue](/docs/MapColonies/openstreetmap/nominatim/<VECTOR-NOMINATIM-SERVICE_URL>/search?q=birmingham,+pilkington+avenue).\n  Commas are optional, but improve performance by reducing the complexity of the search.\n  For searching with special phrases you can read more [here](/docs/MapColonies/openstreetmap/nominatim/Osm-special-phrases).\n- `street=<housenumber> <streetname>`\n- `city=<city>`\n- `county=<county>`\n- `state=<state>`\n- `country=<country>`\n- `postalcode=<postalcode>`\n  Alternative query string format split into several parameters for structured requests. Structured requests are faster but are less robust against alternative OSM tagging schemas. **Do not combine with** `q=<query>` **parameter**.\n\nBoth query forms accept the additional parameters listed below."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Search queries", "Parameters", "Language of results"],
+          "anchor": "language-of-results",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "- `accept-language=<browser language string>`\n\nPreferred language order for showing search results, overrides the value specified in the [\"Accept-Language\" HTTP header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Accept-Language). Either use a standard RFC2616 accept-language string or a simple comma-separated list of language codes."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Search queries", "Parameters", "Result limitation"],
+          "anchor": "result-limitation",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "- `countrycodes=<countrycode>[,<countrycode>][,<countrycode>]...`\n\nLimit search results to one or more countries. `<countrycode>` must be the [ISO 3166-1alpha2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) code, e.g. `gb` for the United Kingdom, `de` for Germany.\n\nEach place in Nominatim is assigned to one country code based on OSM country boundaries. In rare cases a place may not be in any country at all, for example, in international waters.\n\n- `exclude_place_ids=<place_id,[place_id],[place_id]`\n\nIf you do not want certain OSM objects to appear in the search result, give a comma separated list of the `place_id`s you want to skip. This can be used to retrieve additional search results. For example, if a previous query only returned a few results, then including those here would cause the search to return other, less accurate, matches (if possible).\n\n- `limit=<integer>`\n\nLimit the number of returned results. (Default: 10, Maximum: 50)\n\n- `viewbox=<x1>,<y1>,<x2>,<y2>`\n\nThe preferred area to find search results. Any two corner points of the box are accepted as long as they span a real box. `x` is longitude, `y` is latitude.\n\n- `bounded=[0|1]`\n\nWhen a viewbox is given, restrict the result to items contained within that viewbox (see above). When `viewbox` and `bounded=1` are given, an amenity only search is allowed. Give the special keyword for the amenity in square brackets, e.g. `[pub]` and a selection of objects of this type is returned. There is no guarantee that the result is complete. (Default: 0)"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Search queries", "Examples", "XML with KML polygon"],
+          "anchor": "xml-with-kml-polygon",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "  <searchresults timestamp=\"Mon, 23 Jan 23 11:14:56 +0000\"\n    attribution=\"Data © OpenStreetMap contributors, ODbL 1.0. http://www.openstreetmap.org/copyright\"\n    querystring=\"נוה שאנן 20 ירושלים\" exclude_place_ids=\"135102101\"\n    more_url=\"[VECTOR_NOMINATIM_SERVICE_URL]/search/?q=%D7%A0%D7%95%D7%94+%D7%A9%D7%90%D7%A0%D7%9F+20+%D7%99%D7%A8%D7%95%D7%A9%D7%9C%D7%99%D7%9D&addressdetails=1&polygon_geojson=1&exclude_place_ids=135102101&format=xml&accept-language=en-GB%2Cen-US%3Bq%3D0.9%2Cen%3Bq%3D0.8\">\n    <place place_id=\"135102101\" osm_type=\"way\" osm_id=\"117395912\" place_rank=\"26\" address_rank=\"26\"\n      boundingbox=\"31.7701362,31.7728728,35.2005205,35.2011552\" geojson=\"{\" type\":\" LineString\",\" coordinates\":[[35.2005205,31.7728728],[35.2006515,31.7727207],[35.2008554,31.7724425],[35.2008817,31.7722532],[35.2009251,31.7719408],[35.2010378,31.7709603],[35.2010813,31.77059],[35.2011075,31.7703674],[35.2011369,31.7702248],[35.2011552,31.7701362]]}\" lat=\"31.7719408\"\n      lon=\"35.2009251\"\n      display_name=\"Nave Shaanan, Nayot, Jerusalem, Jerusalem Subdistrict, Jerusalem District, 9218812, Israel\"\n      class=\"highway\" type=\"residential\" importance=\"0.10001\">\n      <road>Nave Shaanan</road>\n      <suburb>Nayot</suburb>\n      <city>Jerusalem</city>\n      <state_district>Jerusalem Subdistrict</state_district>\n      <state>Jerusalem District</state>\n      <ISO3166-2-lvl4>IL-JM</ISO3166-2-lvl4>\n      <postcode>9218812</postcode>\n      <country>Israel</country>\n      <country_code>il</country_code>\n    </place>\n  </searchresults>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Search queries", "Examples", "JSON with SVG polygon"],
+          "anchor": "json-with-svg-polygon",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "    {\n        \"place_id\": 144435067,\n        \"licence\": \"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright\",\n        \"osm_type\": \"way\",\n        \"osm_id\": 154741757,\n        \"boundingbox\": [\n            \"32.0635149\",\n            \"32.0681999\",\n            \"34.7729215\",\n            \"34.7779348\"\n        ],\n        \"lat\": \"32.0654291\",\n        \"lon\": \"34.7766695\",\n        \"display_name\": \"Rothschild Boulevard, Tel Aviv, Lev Tel Aviv, Tel Aviv-Yafo, Tel Aviv Subdistrict, Tel Aviv District, 6688209, Israel\",\n        \"class\": \"highway\",\n        \"type\": \"tertiary\",\n        \"importance\": 0.10000999999999993,\n        \"address\": {\n            \"road\": \"Rothschild Boulevard\",\n            \"residential\": \"Tel Aviv\",\n            \"suburb\": \"Lev Tel Aviv\",\n            \"city\": \"Tel Aviv-Yafo\",\n            \"state_district\": \"Tel Aviv Subdistrict\",\n            \"state\": \"Tel Aviv District\",\n            \"ISO3166-2-lvl4\": \"IL-TA\",\n            \"postcode\": \"6688209\",\n            \"country\": \"Israel\",\n            \"country_code\": \"il\"\n        },\n        \"svg\": \"M 34.7779348 -32.0681999 L 34.7779248 -32.0681693 34.777464 -32.0667233 34.7774456 -32.0666655 34.7774298 -32.0666189 34.7771958 -32.0659273 34.7767089 -32.0654665 34.7766695 -32.0654291 34.7755674 -32.0643757 34.7748309 -32.0641328 34.7747835 -32.0641179 34.7747331 -32.0641021 34.7744227 -32.0640012 34.7741919 -32.0639261 34.7740025 -32.0638618 34.7737944 -32.0637997 34.7737636 -32.0637897 34.7729979 -32.0635408 34.7729506 -32.0635243 34.7729215 -32.0635149\"\n    }"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Search queries", "Examples", "JSON with address details"],
+          "anchor": "json-with-address-details",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "    {\n        \"place_id\": 15852500,\n        \"licence\": \"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright\",\n        \"osm_type\": \"node\",\n        \"osm_id\": 1772765812,\n        \"boundingbox\": [\n            \"31.2447187\",\n            \"31.2448187\",\n            \"34.8124668\",\n            \"34.8125668\"\n        ],\n        \"lat\": \"31.2447687\",\n        \"lon\": \"34.8125168\",\n        \"display_name\": \"Harishonim bakery, Eliyahu Nawi, Beersheba Industrial Area, Beer-Sheba, Beersheba Subdistrict, South District, 8441410, Israel\",\n        \"class\": \"shop\",\n        \"type\": \"bakery\",\n        \"importance\": 0.40001,\n        \"icon\": \"<VECTOR_NOMINATIM_SERVICE_URL>/ui/mapicons/shopping_bakery.p.20.png\",\n        \"address\": {\n            \"shop\": \"Harishonim bakery\",\n            \"road\": \"Eliyahu Nawi\",\n            \"suburb\": \"Beersheba Industrial Area\",\n            \"city\": \"Beer-Sheba\",\n            \"state_district\": \"Beersheba Subdistrict\",\n            \"state\": \"South District\",\n            \"ISO3166-2-lvl4\": \"IL-D\",\n            \"postcode\": \"8441410\",\n            \"country\": \"Israel\",\n            \"country_code\": \"il\"\n        }\n    }"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Search queries", "Examples", "GeoJSON"],
+          "anchor": "geojson",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "{\n    \"type\": \"FeatureCollection\",\n    \"licence\": \"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright\",\n    \"features\": [\n        {\n            \"type\": \"Feature\",\n            \"properties\": {\n                \"place_id\": 123700904,\n                \"osm_type\": \"way\",\n                \"osm_id\": 60468022,\n                \"display_name\": \"Horev Center, 15, Horev, Ahuzzat Shemuel, Carmel Heights District, Haifa, Haifa Subdistrict, Haifa District, 3434120, Israel\",\n                \"place_rank\": 30,\n                \"category\": \"shop\",\n                \"type\": \"mall\",\n                \"importance\": 0.11000999999999997\n            },\n            \"bbox\": [\n                34.9867531,\n                32.7841525,\n                34.9877418,\n                32.785079\n            ],\n            \"geometry\": {\n                \"type\": \"Point\",\n                \"coordinates\": [\n                    34.98706599757996,\n                    32.7845887\n                ]\n            }\n        }\n    ]\n}"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Search queries", "Examples", "GeocodeJSON"],
+          "anchor": "geocodejson",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "{\n    \"type\": \"FeatureCollection\",\n    \"geocoding\": {\n        \"version\": \"0.1.0\",\n        \"attribution\": \"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright\",\n        \"licence\": \"ODbL\",\n        \"query\": \"הכותל המערבי\"\n    },\n    \"features\": [\n        {\n            \"type\": \"Feature\",\n            \"properties\": {\n                \"geocoding\": {\n                    \"place_id\": 267010108,\n                    \"osm_type\": \"way\",\n                    \"osm_id\": 817206833,\n                    \"osm_key\": \"amenity\",\n                    \"osm_value\": \"place_of_worship\",\n                    \"type\": \"house\",\n                    \"label\": \"Western Wall, Wilson's Arch, Jewish Quarter, Old City, Jerusalem, Jerusalem Subdistrict, Jerusalem District, 9511208, Israel\",\n                    \"name\": \"Western Wall\"\n                }\n            },\n            \"geometry\": {\n                \"type\": \"Point\",\n                \"coordinates\": [\n                    35.23446114230339,\n                    31.776734949999998\n                ]\n            }\n        }\n    ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/openstreetmap/nominatim/Osm-output-API",
+      "title": "Output Formats",
+      "sections": [
+        {
+          "headingPath": ["Output formats", "JSON"],
+          "anchor": "json",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "  {\n    \"place_id\": \"100149\",\n    \"licence\": \"Data © OpenStreetMap contributors, ODbL 1.0. https://osm.org/copyright\",\n    \"osm_type\": \"node\",\n    \"osm_id\": \"107775\",\n    \"boundingbox\": [\"51.3473219\", \"51.6673219\", \"-0.2876474\", \"0.0323526\"],\n    \"lat\": \"51.5073219\",\n    \"lon\": \"-0.1276474\",\n    \"display_name\": \"London, Greater London, England, SW1A 2DU, United Kingdom\",\n    \"class\": \"place\",\n    \"type\": \"city\",\n    \"importance\": 0.9654895765402,\n    \"icon\": \"<VECTOR_NOMINATIM_SERVICE_URL>/images/mapicons/poi_place_city.p.20.png\",\n    \"address\": {\n      \"city\": \"London\",\n      \"state_district\": \"Greater London\",\n      \"state\": \"England\",\n      \"ISO3166-2-lvl4\": \"GB-ENG\",\n      \"postcode\": \"SW1A 2DU\",\n      \"country\": \"United Kingdom\",\n      \"country_code\": \"gb\"\n    },\n    \"extratags\": {\n      \"capital\": \"yes\",\n      \"website\": \"http://www.london.gov.uk\",\n      \"wikidata\": \"Q84\",\n      \"wikipedia\": \"en:London\",\n      \"population\": \"8416535\"\n    }\n  }"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Output formats", "GeoJSON"],
+          "anchor": "geojson",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "This format follows the [RFC7946](https://geojson.org). Every feature includes a bounding box (`bbox`).\n\nThe properties object has the following fields:\n\n- `place_id` - reference to the Nominatim internal database ID ([see notes](#place_id-is-not-a-persistent-id))\n- `osm_type`, `osm_id` - reference to the OSM object ([see notes](#osm-reference))\n- `category`, `type` - key and value of the main OSM tag\n- `display_name` - full comma-separated address\n- `place_rank` - class search rank\n- `importance` - computed importance rank\n- `icon` - link to class icon (if available)\n- `address` - dictionary of address details (only with `addressdetails=1`, [see notes](#addressdetails))\n- `extratags` - dictionary with additional useful tags like `website` or `maxspeed` (only with `extratags=1`)\n- `namedetails` - dictionary with full list of available names including ref etc.\n\nUse `polygon_geojson` to output the full geometry of the object instead of the centroid."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Output formats", "GeocodeJSON"],
+          "anchor": "geocodejson",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The GeocodeJSON format follows the [GeocodeJSON spec 0.1.0](https://github.com/geocoders/geocodejson-spec). The following feature attributes are implemented:\n\n- `osm_type`, `osm_id` - reference to the OSM object (unofficial extension, [see notes](#osm-reference))\n- `type` - the 'address level' of the object ('house', 'street', `district`, `city`, `county`, `state`, `country`, `locality`)\n- `osm_key`- key of the main tag of the OSM object (e.g. boundary, highway, amenity)\n- `osm_value` - value of the main tag of the OSM object (e.g. residential, restaurant)\n- `label` - full comma-separated address\n- `name` - localised name of the place\n- `housenumber`, `street`, `locality`, `district`, `postcode`, `city`, `county`, `state`, `country` - provided when it can be determined from the address\n- `admin` - list of localised names of administrative boundaries (only with `addressdetails=1`)\n\nUse `polygon_geojson` to output the full geometry of the object instead of the centroid."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Output formats", "XML", "Reverse"],
+          "anchor": "reverse",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<reversegeocode timestamp=\"Sat, 11 Aug 18 11:53:21 +0000\"\n                attribution=\"Data © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright\"\n                querystring=\"lat=48.400381&lon=11.745876&zoom=5&format=xml\">\n  <result place_id=\"179509537\" osm_type=\"relation\" osm_id=\"2145268\" ref=\"BY\" place_rank=\"15\" address_rank=\"15\"\n          lat=\"48.9467562\" lon=\"11.4038717\"\n          boundingbox=\"47.2701114,50.5647142,8.9763497,13.8396373\">\n       Bavaria, Germany\n  </result>\n  <addressparts>\n     <state>Bavaria</state>\n     <ISO3166-2-lvl4>DE-BY</ISO3166-2-lvl4>\n     <country>Germany</country>\n     <country_code>de</country_code>\n  </addressparts>\n  <extratags>\n    <tag key=\"place\" value=\"state\"/>\n    <tag key=\"wikidata\" value=\"Q980\"/>\n    <tag key=\"wikipedia\" value=\"de:Bayern\"/>\n    <tag key=\"population\" value=\"12520000\"/>\n    <tag key=\"name:prefix\" value=\"Freistaat\"/>\n  </extratags>\n</reversegeocode>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Output formats", "XML", "Search and Lookup"],
+          "anchor": "search-and-lookup",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<searchresults timestamp=\"Sat, 11 Aug 18 11:55:35 +0000\"\n               attribution=\"Data © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright\"\n               querystring=\"london\" polygon=\"false\" exclude_place_ids=\"100149\"\n               more_url=\"[VECTOR_NOMINATIM_SERVICE_URL]/search.php?q=london&addressdetails=1&extratags=1&exclude_place_ids=100149&format=xml&accept-language=en-US%2Cen%3Bq%3D0.7%2Cde%3Bq%3D0.3\">\n  <place place_id=\"100149\" osm_type=\"node\" osm_id=\"107775\" place_rank=\"15\" address_rank=\"15\"\n         boundingbox=\"51.3473219,51.6673219,-0.2876474,0.0323526\" lat=\"51.5073219\" lon=\"-0.1276474\"\n         display_name=\"London, Greater London, England, SW1A 2DU, United Kingdom\"\n         class=\"place\" type=\"city\" importance=\"0.9654895765402\"\n         icon=\"[VECTOR_NOMINATIM_SERVICE_URL]/images/mapicons/poi_place_city.p.20.png\">\n    <extratags>\n      <tag key=\"capital\" value=\"yes\"/>\n      <tag key=\"website\" value=\"http://www.london.gov.uk\"/>\n      <tag key=\"wikidata\" value=\"Q84\"/>\n      <tag key=\"wikipedia\" value=\"en:London\"/>\n      <tag key=\"population\" value=\"8416535\"/>\n    </extratags>\n    <city>London</city>\n    <state_district>Greater London</state_district>\n    <state>England</state>\n    <ISO3166-2-lvl4>GB-ENG</ISO3166-2-lvl4>\n    <postcode>SW1A 2DU</postcode>\n    <country>United Kingdom</country>\n    <country_code>gb</country_code>\n  </place>\n</searchresults>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/openstreetmap/nominatim/Osm-special-phrases",
+      "title": "Special Phrases",
+      "sections": [
+        {
+          "headingPath": ["Examples"],
+          "anchor": "examples",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<VECTOR_NOMINATIM_URL>/search.php?format=jsonv2'&\nq=school in tel aviv"
+            },
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<VECTOR_NOMINATIM_URL>/search.php?format=jsonv2'&\nq=בית ספר בתוך תל אביב"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "[\n  {\n      \"place_id\": 371349364,\n      \"licence\": \"Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright\",\n      \"osm_type\": \"way\",\n      \"osm_id\": 405360284,\n      \"lat\": \"32.0866755\",\n      \"lon\": \"34.78522392879019\",\n      \"category\": \"amenity\",\n      \"type\": \"school\",\n      \"place_rank\": 30,\n      \"importance\": 0.3996636286275556,\n      \"addresstype\": \"amenity\",\n      \"name\": \"גימנסיה הרצליה\",\n      \"display_name\": \"גימנסיה הרצליה, דוד רמז, הצפון החדש - סביבת ככר המדינה, תל אביב - יפו, הצפון החדש, תל אביב-יפו, נפת תל אביב, מחוז תל אביב, 6296802, ישראל\",\n      \"boundingbox\": [\n          \"32.0860104\",\n          \"32.0875880\",\n          \"34.7843618\",\n          \"34.7860641\"\n      ]\n  },\n  {\n      \"place_id\": 371344929,\n      \"licence\": \"Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright\",\n      \"osm_type\": \"way\",\n      \"osm_id\": 140917803,\n      \"lat\": \"32.09302495\",\n      \"lon\": \"34.79094265017193\",\n      \"category\": \"amenity\",\n      \"type\": \"school\",\n      \"place_rank\": 30,\n      \"importance\": 0.23859140675544002,\n      \"addresstype\": \"amenity\",\n      \"name\": \"בית ספר עירוני ד'\",\n      \"display_name\": \"בית ספר עירוני ד', רב צעיר, הצפון החדש - החלק הצפוני, תל אביב - יפו, הצפון החדש, תל אביב-יפו, נפת תל אביב, מחוז תל אביב, 6230231, ישראל\",\n      \"boundingbox\": [\n          \"32.0922268\",\n          \"32.0938329\",\n          \"34.7906316\",\n          \"34.7912568\"\n      ]\n  }\n]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/openstreetmap/valhalla/osm-valhalla-expansion",
+      "title": "Expansion API",
+      "sections": [
+        {
+          "headingPath": ["Expansion service API reference", "Inputs of the Expansion service"],
+          "anchor": "inputs-of-the-expansion-service",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Since this service wraps other services, the request format mostly follows the ones of the [route](/docs/MapColonies/openstreetmap/valhalla/turn-by-turn/osm-valhalla-route#inputs-of-a-route), [isochrone](/docs/MapColonies/openstreetmap/valhalla/osm-valhalla-isochrone#inputs-of-the-isochrone-service) and [matrix](/docs/MapColonies/openstreetmap/valhalla/osm-valhalla-matrix#inputs-of-the-matrix-service). Additionally, it accepts the following parameters:\n\n| Parameter | Description |\n| --- | --- |\n| `action` (required) | The service whose expansion should be tracked. Currently one of `route`, `isochrone` or `sources_to_targets`. |\n| `skip_opposites` (optional) | If set to `true` the output won't contain an edge's opposing edge. Opposing edges can be thought of as both directions of one road segment. Of the two, we discard the directional edge with higher cost and keep the one with less cost. Default false. |\n| `expansion_properties` (optional) | A JSON array of strings of the GeoJSON property keys you'd like to have in the response. One or multiple of \"durations\", \"distances\", \"costs\", \"edge_ids\", \"statuses\". **Note**, that each additional property will increase the output size by minimum ~ 25%. By default an empty `properties` object is returned. |\n\nThe `expansion_properties` choices are as follows:\n\n| Property | Description |\n| --- | --- |\n| `distances` | Returns the accumulated distance in meters for each edge in order of graph traversal. |\n| `durations` | Returns the accumulated duration in seconds for each edge in order of graph traversal. |\n| `costs` | Returns the accumulated cost for each edge in order of graph traversal. |\n| `edge_ids` | Returns the internal edge IDs for each edge in order of graph traversal. Mostly interesting for debugging. |\n| `statuses` | Returns the edge states for each edge in order of graph traversal. Mostly interesting for debugging. Can be one of \"r\" (reached), \"s\" (settled), \"c\" (connected). |\n\nAn example request is:"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Expansion service API reference", "Outputs of the Expansion service"],
+          "anchor": "outputs-of-the-expansion-service",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In the service response, the expanded way segments are returned as [GeoJSON](http://geojson.org/). The geometry is a single `MultiLineString` with each `LineString` representing one way segment (edge). Due to the verbosity of the GeoJSON format, single geometry features would produce prohibitively huge responses. However, that also means that the `properties` contain arrays of the tracked attributes, where the indices are correlating to the `coordinates` array, i.e. the 3rd element in a `properties` array will correspond to the 3rd `LineString` in the `MultiLineString` geometry.\n\nThe output will only contain the `properties` which were specified in the `expansion_properties` request array. If the parameter was omitted in the request, the output will contain an empty `properties` object.\n\nAn example response for `\"action\": \"isochrone\"` is:"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/openstreetmap/valhalla/osm-valhalla-isochrone",
+      "title": "Isochrone API",
+      "sections": [
+        {
+          "headingPath": ["Isochrone & Isodistance service API reference", "Inputs of the Isochrone service", "Other request parameters"],
+          "anchor": "other-request-parameters",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "**Parameter description**\n\n| Parameter | Description |\n| --- | --- |\n| `date_time` | The local date and time at the location.<br>• `type`<br>• 0 - Current departure time.<br>• 1 - Specified departure time.<br>• 2 - Specified arrival time. Note: This is not yet implemented for `multimodal`.<br>• `value` - the date and time specified in ISO 8601 format (YYYY-MM-DDThh:mm) in the local time zone of departure or arrival. For example, \"2016-07-03T08:06\" |\n| `id` | Name of the isochrone request. If `id` is specified, the name is returned with the response. |\n| `contours` | A JSON array of contour objects with the time in minutes or distance in kilometers and color to use for each isochrone contour. You can specify up to four contours (by default).<br>• `time` - A floating point value specifying the time in minutes for the contour.<br>• `distance` - A floating point value specifying the distance in kilometers for the contour.<br>• `color` - The color for the output of the contour. Specify it as a Hex value, but without the `#`, such as `\"color\":\"ff0000\"` for red. If no color is specified, the isochrone service will assign a default color to the output.<br>You can only specify **one metric per contour**, i.e. `time` or `distance`. |\n| `polygons` | A Boolean value to determine whether to return geojson polygons or linestrings as the contours. The default is `false`, which returns lines; when `true`, polygons are returned. Note: When `polygons` is `true`, any contour that forms a ring is returned as a polygon. |\n| `denoise` | A floating point value from `0` to `1` (default of `1`) which can be used to remove smaller contours. A value of `1` will only return the largest contour for a given time value. A value of `0.5` drops any contours that are less than half the area of the largest contour in the set of contours for that same time value. |\n| `generalize` | A floating point value in meters used as the tolerance for Douglas-Peuckergeneralization. Note: Generalization of contours can lead to self-intersections, as well as intersections of adjacent contours. |\n| `show_locations` | A boolean indicating whether the input locations should be returned as MultiPoint features: one feature for the exact input coordinates and one feature for the coordinates of the network node it snapped to. Default false. |"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Isochrone & Isodistance service API reference", "Examples"],
+          "anchor": "examples",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "<VALHALLA_BASE_URL>/isochrone?json={\"costing\":\"pedestrian\",\"costing_options\":{\"pedestrian\":{\"exclude_polygons\":[],\"use_ferry\":1,\"use_living_streets\":0.5,\"use_tracks\":0,\"service_penalty\":15,\"service_factor\":1,\"shortest\":false,\"use_hills\":0.5,\"walking_speed\":5.1,\"walkway_factor\":1,\"sidewalk_factor\":1,\"alley_factor\":2,\"driveway_factor\":5,\"step_penalty\":0,\"max_hiking_difficulty\":1,\"use_lit\":0,\"transit_start_end_max_distance\":2145,\"transit_transfer_max_distance\":800}},\"contours\":[{\"time\":1},{\"time\":2},{\"time\":3}],\"locations\":[{\"lon\":35.208714008331306,\"lat\":31.78339608836721,\"type\":\"break\"}],\"directions_options\":{\"units\":\"kilometers\"},\"id\":\"valhalla_isochrones_lonlat_35.208714008331306,31.78339608836721_range_3_interval_1\"}`"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/openstreetmap/valhalla/osm-valhalla-matrix",
+      "title": "Matrix API",
+      "sections": [
+        {
+          "headingPath": ["Time-Distance Matrix service API reference", "Examples", "'One To Many' request:"],
+          "anchor": "one-to-many-request",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "<VALHALLA_BASE_URL>/sources_to_targets?json={\"sources\":[{\"lon\":-73.995323,\"lat\":40.738804}],\"targets\":[{\"lon\":-73.978844,\"lat\":40.767673},{\"lon\":-73.948112,\"lat\":40.742577},{\"lon\":-73.979706,\"lat\":40.729568}],\"costing\":\"auto\",\"units\":\"mi\"}`"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Time-Distance Matrix service API reference", "Examples", "'Many To Many' request:"],
+          "anchor": "many-to-many-request",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "<VALHALLA_BASE_URL>/sources_to_targets?json={\"sources\":[{\"lon\":-73.995323,\"lat\":40.738804},{\"lon\":-73.978844,\"lat\":40.767673},{\"lon\":-73.948112,\"lat\":40.742577},{\"lon\":-73.979706,\"lat\":40.729568}],\"targets\":[{\"lon\":-73.995323,\"lat\":40.738804},{\"lon\":-73.978844,\"lat\":40.767673},{\"lon\":-73.948112,\"lat\":40.742577},{\"lon\":-73.979706,\"lat\":40.729568}],\"costing\":\"auto\",\"units\":\"mi\"}`"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/openstreetmap/valhalla/osm-valhalla-optimized-route",
+      "title": "Optimized Route API",
+      "sections": [
+        {
+          "headingPath": ["Optimized Route service API reference", "Examples", "optimized route request"],
+          "anchor": "optimized-route-request",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "<VALHALLA_BASE_URL>/optimized_route?json={\"costing\":\"auto\",\"locations\":[{\"lat\":37.755545371651614,\"lon\":-122.49248879268177},{\"lat\":37.76378748950549,\"lon\":-122.48700002284123},{\"lat\":37.75980958653573,\"lon\":-122.48357478963833},{\"lat\":37.76223015859495,\"lon\":-122.4912040416903},{\"lat\":37.75921109492966,\"lon\":-122.49701367108483},{\"lat\":37.75514144886399,\"lon\":-122.50395875678804}]}`"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/openstreetmap/valhalla/turn-by-turn/osm-valhalla-overview",
+      "title": "Overview",
+      "sections": [
+        {
+          "headingPath": ["Routing overview", "Examples", "route request"],
+          "anchor": "route-request",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "json",
+              "code": "<VALHALLA_BASE_URL>/route?json={\"costing\":\"pedestrian\",\"costing_options\":{\"pedestrian\":{\"exclude_polygons\":[],\"use_ferry\":1,\"use_living_streets\":0.5,\"use_tracks\":0,\"service_penalty\":15,\"service_factor\":1,\"shortest\":false,\"use_hills\":0.5,\"walking_speed\":5.1,\"walkway_factor\":1,\"sidewalk_factor\":1,\"alley_factor\":2,\"driveway_factor\":5,\"step_penalty\":0,\"max_hiking_difficulty\":1,\"use_lit\":0,\"transit_start_end_max_distance\":2145,\"transit_transfer_max_distance\":800}},\"exclude_polygons\":[],\"locations\":[{\"lon\":35.0121459361267,\"lat\":31.800557317215137,\"type\":\"break\"},{\"lon\":35.01386761665345,\"lat\":31.803877333444206,\"type\":\"break\"}],\"directions_options\":{\"units\":\"kilometers\"},\"id\":\"valhalla_directions\"}`"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/vector/Services/geocoding/feedback",
+      "title": "Feedback Api 💌",
+      "sections": [
+        {
+          "headingPath": [],
+          "blocks": [
+            {
+              "type": "text",
+              "text": "**Info:** Click [here](/docs/MapColonies/vector/services/feedback-api/api) for the OpenAPI\n\n**Note:** If you're not familier with Geocoding API, [read more here](/docs/MapColonies/vector/Services/geocoding/info).\n\nGeocoding's feedback `API` collects `usage data` from the [Geocoding API](/docs/MapColonies/vector/Services/geocoding/info) user's response and stores it for BI purposes. We use this `data` to better understand and measure the relevance of our responses and adjust the `data` and `algorithm` accordingly.\n\nOnce a user gets a response from `Geocoding`, the requesting system will send the `request_id`, the `chosen_result_id` and the `user_id` back to us.\n\n**Warning:** **You will need an API token as part of the [service authentication](/docs/MapColonies/authentication).**"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Example"],
+          "anchor": "example",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/location/query?query=school' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Example", "Response payload"],
+          "anchor": "response-payload",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location --request POST '<FEEDBACK_API_URL>/feedback' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'Content-Type: application/json' \\\n--data-raw '{\n    \"request_id\": \"4ac9cb81-8d6c-425d-b808-0c868bbaa97c\",\n    \"chosen_result_id\": 1,\n    \"user_id\": \"avi@mapcolonies.net\"\n}'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/vector/Services/geocoding/info",
+      "title": "Geocoding 📍",
+      "sections": [
+        {
+          "headingPath": ["Conversions"],
+          "anchor": "conversions",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/lookup/coordinates?lat=52.57326537485767&lon=12.948781146422107&target_grid=control' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Conversions", "Military Grid Reference System (MGRS)"],
+          "anchor": "military-grid-reference-system-mgrs",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "In Geocoding API, you can convert a Military Grid Reference System (MGRS) tile string to its GeoJSON Geometry.\n\n**MGRS Wikipedia definition 👇**\n\n*The Military Grid Reference System (MGRS) is the geocoordinate standard used by NATO militaries for locating points on Earth. ...The MGRS is used as geocode for the entire Earth.*\n\n*An example of an MGRS coordinate, or grid reference, would be 4QFJ12345678, which consists of three parts:*\n\n- 4Q (grid zone designator, GZD)\n- FJ (the 100,000-meter square identifier)\n- 1234 5678 (numerical location; easting is 1234 and northing is 5678, in this case specifying a location with 10 m resolution)\n\ndefinition is right to October 10th, 2024.\nRead more in [Wikipedia - Military Grid Reference System](https://en.wikipedia.org/wiki/Military_Grid_Reference_System)"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Usage"],
+          "anchor": "usage",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "**Warning:** **You will need an API token as part of the [service authentication](/docs/MapColonies/authentication).**\n\n**Warning:** **All routes require `x-api-key` and `x-user-id`.\n`x-api-key`'s value should be the token provided by our team. You may also send `token` query parameter.\n`x-user-id`'s value should be the user's id that queried our service.**\n\n**Note:** **All returned responses by Geocoding API are valid GeoJSON documents.\nSee [`RFC 7946: The GeoJSON Format`](https://datatracker.ietf.org/doc/html/rfc7946)🌐 for more info about the GeoJSON specification.**\n\nWhile interacting with Geocoding API, for BI purposes and to better understand our users's needs and interests, for each response sent from Geocoding API, we require the users to provide 'feedback' on our response by using Geocoding's Feedback API.\nIf you're not familiar with Geocoding's Feedback API, [please read here](/docs/MapColonies/vector/Services/geocoding/feedback).\n\n**Danger:** Users that won't comply are at risk of being blocked from using Geocoding API service."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "Tile examples", "Exact Tile Search"],
+          "anchor": "exact-tile-search",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/control/tiles?tile=RIT&disable_fuzziness=true' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "Tile examples", "Tile search by MGRS tile"],
+          "anchor": "tile-search-by-mgrs-tile",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/control/tiles?mgrs=33TTG9574836243' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "Tile examples", "Exact Sub Tile Search"],
+          "anchor": "exact-sub-tile-search",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/control/tiles?tile=RIT&sub_tile=65&disable_fuzziness=true' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "Route examples", "Simple Route search"],
+          "anchor": "simple-route-search",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/control/routes?command_name=olimpiade' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "Route examples", "Exact Route's Control Point search"],
+          "anchor": "exact-routes-control-point-search",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/control/routes?command_name=olimpiade&disable_fuzziness=true&control_point=111' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "Item examples", "Item search"],
+          "anchor": "item-search",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/control/items?command_name=1234&limit=1' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "Location Search Examples", "Simple Query example"],
+          "anchor": "simple-query-example",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/location/query?query=school' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "Location Search Examples", "Query example with geo_context: [bbox] and geo_context_mode: 'filter'"],
+          "anchor": "query-example-with-geo_context-bbox-and-geo_context_mode-filter",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/location/query?query=school&geo_context=%7B%22bbox%22%3A%20%5B2.34509596673945%2C%2048.87896264245859%2C%202.3502230438252525%2C%2048.881502327359925%5D%7D&geo_context_mode=filter' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "Location Search Examples", "Query example with geo_context: [bbox] and geo_context_mode: 'bias'"],
+          "anchor": "query-example-with-geo_context-bbox-and-geo_context_mode-bias",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/location/query?query=school&geo_context=%7B%22bbox%22%3A%20%5B2.34509596673945%2C%2048.87896264245859%2C%202.3502230438252525%2C%2048.881502327359925%5D%7D&geo_context_mode=bias' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "Location Search Examples", "Query example (port search) only from \"google\" as the data source"],
+          "anchor": "query-example-port-search-only-from-google-as-the-data-source",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/location/query?query=port&source=google' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            },
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/location/sources' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "Location Search Examples", "Query example (school search) only in \"france\" region"],
+          "anchor": "query-example-school-search-only-in-france-region",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/location/query?query=school&region=france' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            },
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/location/regions' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "Conversion examples", "WGS84 to MapColonies Control Grid Tile example"],
+          "anchor": "wgs84-to-mapcolonies-control-grid-tile-example",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/lookup/coordinates?lat=52.57326537485767&lon=12.948781146422107&target_grid=control' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "Conversion examples", "WGS84 to US Army MGRS example"],
+          "anchor": "wgs84-to-us-army-mgrs-example",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/lookup/coordinates?lat=52.57326537485767&lon=12.948781146422107&target_grid=MGRS' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Examples", "MGRS shape conversion"],
+          "anchor": "mgrs-shape-conversion",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "curl",
+              "code": "curl --location '<GEOCODING_URL>/search/MGRS/tiles?tile=33UUU6099626777' \\\n--header 'x-api-key: <TOKEN>' \\\n--header 'x-user-id: <X_USER_ID>'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/vector/Services/nominatim_service",
+      "title": "Nominatim 🌍",
+      "sections": [
+        {
+          "headingPath": ["\"I can't find my home address, do something about it 😡\""],
+          "anchor": "i-cant-find-my-home-address-do-something-about-it-",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "First, we are sorry, but its not our fault 🤷\n\nWe import the data as is from the internet, without any change or modification to maintain authenticity. Because OpenStreetMap is free and Open Source, you can go on their website at `openstreetmap.org`, and make the changes yourself. Be sure to read the guidelines before making any change to avoid it being removed.\n\nCopyright © [https://nominatim.org/](https://nominatim.org/)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/vector/Services/query",
+      "title": "Query 🔎",
+      "sections": [
+        {
+          "headingPath": ["Query Service 🔎"],
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The vector query service uses the [WFS](/docs/ogc/protocols/ogc-wfs) protocol which is a READ-ONLY Web Feature Service. it provides facilities for searching and retrieving feature data with the `GetCapabilities`, `DescribeFeatureType` and `GetFeature` operations all other operations are invalid. For the full capabilities provided by the service see [GetCapabilities](/docs/ogc/protocols/ogc-wfs#getcapabilities)\n\nWFS partitions the queryable data into feature types each feature type has its own attributes describing the structure of the data itself. For the description of a feature type see [DescribeFeatureType](/docs/ogc/protocols/ogc-wfs#describefeaturetype)\n\nFinally, Features can be retrieved with the [GetFeature](/docs/ogc/protocols/ogc-wfs#getfeature) operation. the request returns a collection of geographic feature instances filtered according to a criteria set by the requesting client."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Query Service 🔎", "Example"],
+          "anchor": "example",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "WFS protocol partitions the queryable features into different feature types, each feature type consists of a schema describing the feature. the feature type is queryable by its schema, each feature type has a default coordinate reference system and the bounding box which containis all features of this type, those are also possible parameters for querying.\n\nLet's see an example using all three operations with different filters, the following chart describes our work flow\n\n**Tip:** **to get an auth token [see this](/docs/MapColonies/authentication)**\n\nTo list all the available feature types use the `GetCapabilities` operation and look for the `FeatureTypeList` section.\n\n**Response**"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "<VECTOR_QUERY_SERVICE_URL>/wfs?\n    service=wfs&\n    version=<WFS_SERVICE_VERSION>&\n    request=DescribeFeatureType&\n    typeName=buildings&\n    outputFormat=application/json&\n    token=<TOKEN>"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "<VECTOR_QUERY_SERVICE_URL>/wfs?\n    service=wfs&\n    version=<WFS_SERVICE_VERSION>&\n    request=GetFeature&\n    typeNames=buildings&\n    featureId=<ENTITY_ID>&\n    outputFormat=application/json&\n    token=<TOKEN>"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "<VECTOR_QUERY_SERVICE_URL>/wfs?\n    service=wfs&\n    version=<WFS_SERVICE_VERSION>&\n    request=GetFeature&\n    typeNames=buildings&\n    count=2&\n    sortBy=relative_feature_height+D&\n    outputFormat=application/json&\n    token=<TOKEN>"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "<VECTOR_QUERY_SERVICE_URL>/wfs?\n    service=wfs&\n    version=<WFS_SERVICE_VERSION>&\n    request=GetFeature&\n    typeNames=buildings&\n    bbox=31.995,34.718,32.046,34.787,urn:ogc:def:crs:EPSG::4326&\n    srsName=urn:ogc:def:crs:EPSG::4326&\n    count=2&\n    outputFormat=application/json&\n    token=<TOKEN>"
+            },
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\n<wfs:GetFeature xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:gml=\"http://www.opengis.net/gml/3.2\" xmlns:sf=\"http://www.openplans.org/spearfish\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" service=\"WFS\" version=\"2.0.0\" count=\"2\" xsi:schemaLocation=\"http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 http://schemas.opengis.net/gml/3.2.1/gml.xsd\" outputFormat=\"application/json\">\n    <wfs:Query typeNames=\"vector:buildings2\">\n        <fes:Filter>\n            <fes:Intersects>\n                <fes:ValueReference>geom</fes:ValueReference>\n                <gml:Polygon gml:id=\"polygon.1\" srsName=\"http://www.opengis.net/gml/srs/epsg.xml#4326\">\n                    <gml:exterior>\n                        <gml:LinearRing>\n                            <gml:posList>\n                                34.746 32.0546 34.758 32.087 34.7985 32.086 32.053 34.792 34.746 32.0546\n                            </gml:posList>\n                        </gml:LinearRing>\n                    </gml:exterior>\n                </gml:Polygon>\n            </fes:Intersects>\n        </fes:Filter>\n    </wfs:Query>\n</wfs:GetFeature>"
+            },
+            {
+              "type": "code",
+              "language": "xml",
+              "code": "<wfs:GetFeature service=\"WFS\" version=\"2.0.0\" xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" xmlns:fes=\"http://www.opengis.net/fes/2.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd\" count=\"2\" outputFormat=\"application/json\">\n    <wfs:Query typeNames=\"vector:buildings\">\n        <fes:Filter>\n            <And>\n            <fes:PropertyIsGreaterThan>\n               <fes:ValueReference>relative_feature_height</fes:ValueReference>\n               <fes:Literal>10</fes:Literal>\n            </fes:PropertyIsGreaterThan>\n            <fes:PropertyIsEqualTo>\n               <fes:ValueReference>is_sensitive</fes:ValueReference>\n               <fes:Literal>false</fes:Literal>\n            </fes:PropertyIsEqualTo>\n            </And>\n        </fes:Filter>\n    </wfs:Query>\n</wfs:GetFeature>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/MapColonies/vector/Services/replication/info",
+      "title": "Replication 📦",
+      "sections": [
+        {
+          "headingPath": ["Replication Service 📦", "Usage"],
+          "anchor": "usage",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "You can query for replicas via the replication service API.\n\n**Warning:** **You will need an API token as part of the service authentication**\n\nThe API in general is split to two parts:\n\n1. Metadata - you can query the service what layers are available for replication.\n2. replicas - you can query what replicas are available to download."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/ogc/protocols/ogc-csw/csw-available-catalogs",
+      "title": "Available catalogs",
+      "sections": [
+        {
+          "headingPath": [],
+          "blocks": [
+            {
+              "type": "text",
+              "text": "- [Raster](/docs/MapColonies/Raster/services/catalog/raster-catalog-service)\n- [3D](/docs/MapColonies/3D/services/catalog/3d-catalog)\n- [DEM](/docs/MapColonies/DEM/Services/catalog/dem-catalog)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/ogc/protocols/ogc-csw/ogc-csw",
+      "title": "CSW - Catalog Service for the Web",
+      "sections": [
+        {
+          "headingPath": [],
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Overview - source The CSW service exposes the metadata records in XML format using the [OGC CSW protocol](https://docs.pycsw.org/en/latest/introduction.html#csw-support) 🌐\n\n[CSW Registry Service (Offline)](/assets/files/07-110r4_CSW-ebRIM_Registry_Service_-_Part_1_ebRIM_profile_of_CSW_v1.0.1-607979b9174ed83670d9471e03a23b8e.pdf) 📚\n\nStandard protocol supported [Operations](https://docs.pycsw.org/en/latest/introduction.html#supported-operations) 🌐\n\n[Examples](/docs/ogc/protocols/ogc-csw/ogc-csw-examples)\n\nMapColonies operations:\n\n| **Request** | **Optionality** | **Supported** | **HTTP method binding(s)** |\n| --- | --- | --- | --- |\n| Harvest | optional | no | GET (KVP) / POST (XML) / SOAP |\n| UnHarvest | optional | no |  |\n| GetCapabilities | mandatory | yes | GET (KVP) / POST (XML) / SOAP |\n| DescribeRecord | mandatory | yes | GET (KVP) / POST (XML) / SOAP |\n| GetRecords | mandatory | yes | GET (KVP) / POST (XML) / SOAP |\n| GetRecordById | mandatory | yes | GET (KVP) / POST (XML) / SOAP |\n| GetRepositoryItem | mandatory | yes | GET (KVP) |\n| GetDomain | mandatory | yes | GET (KVP) / POST (XML) / SOAP |\n| Transaction | mandatory | yes | POST (XML) / SOAP |"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/ogc/protocols/ogc-csw/ogc-csw-examples",
+      "title": "Query Examples",
+      "sections": [
+        {
+          "headingPath": [],
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The following section will help you understand how to interface with our Catalog.\n\n**Info:** Below examples will include \"[http://localhost:8080](http://localhost:8080)\" as host url Do not forget to change the url to our real host url\n\n***[SUB-SYSTEM-TYPENAME]:***\n\n- `mc:MCRasterRecord`\n- `mc:MC3DRecord`\n- `mc:MCDEMRecord`\n\n***[SUB-SYSTEM-MAIN-NAMESPACE]:***\n\n- `http://schema.mapcolonies.com/raster`\n- `http://schema.mapcolonies.com/3d`\n- `http://schema.mapcolonies.com/dem`"
+            }
+          ]
+        },
+        {
+          "headingPath": ["GetCapabilities"],
+          "anchor": "getcapabilities",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "How to Get server metadata with \"GetCapabilities\" request"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "GET request\n\nhttp://localhost:8080/csw?request=GetCapabilities&service=CSW"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Query by IsEqualTo value"],
+          "anchor": "query-by-isequalto-value",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "How to query the catalog by **specific property** and his **value**"
+            },
+            {
+              "type": "text",
+              "text": "Above example declare a query for `mc:productId` field in catalog and response with the full metadata of `MAS_6_ORT match` result.\n\n`maxRecords` attribute in `<csw:GetRecords></csw:GetRecords>`element is equals to \"1\" means response will contain only 1 result.\n\n`startPosition` will display records from all result start from the first one to the `maxRecords` value ***(1 to 1 in example)***."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Query by field value"],
+          "anchor": "query-by-field-value",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "How to query the catalog by **specific property** and his **value**"
+            },
+            {
+              "type": "text",
+              "text": "Above example declare a query for `mc:productId` field in catalog and response with the full metadata of `MAS_6_ORT match` result.\n\n`maxRecords` attribute in `<csw:GetRecords></csw:GetRecords>`element is equals to \"1\" means response will contain only 1 result.\n\n`startPosition` will display records from all result start from the first one to the `maxRecords` value ***(1 to 1 in example)***."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Query by field like value"],
+          "anchor": "query-by-field-like-value",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "How to query the catalog by specific property to be like **wild-card** value"
+            },
+            {
+              "type": "text",
+              "text": "pay attention for the `%MAS_6_ORT%` in `<Literal></Literal>` element, **now contains \"%\" after and before the value**,\n\nmeans CSW will look for every record that contains `MAS_6_ORT` value in `mc:productId` profile field\n\n`maxRecords` equals to \"5\" means response will contain up to 5 results."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Number of records"],
+          "anchor": "number-of-records",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Get up to 5 records contains desired product version"
+            },
+            {
+              "type": "text",
+              "text": "another familiar example based on previous examples, just in that case we can see `<PropertyName></PropertyName>` element contains `mc:productVersion` means we query catalog records by their product version.\n\nin this specific example we will get up to 5 records that includes **`productVersion`** of **`4.0`**."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Query by Greater Or Equal"],
+          "anchor": "query-by-greater-or-equal",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "> **ℹ️ ingestionDate = the date field that records will be filtered by.**"
+            },
+            {
+              "type": "text",
+              "text": "Response will contain up to 10 records (`maxRecords=\"10\"`) that their **ingestion date** is Greater or Equal **2020-09-03T00:00:01Z**"
+            },
+            {
+              "type": "text",
+              "text": "to the record ingestion date in catalog."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Query by Less or Equal"],
+          "anchor": "query-by-less-or-equal",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Response will contain up to 10 records (maxRecords=\"10\") that their **ingestion date** is Less or Equal **2022-09-03T00:00:01Z**"
+            },
+            {
+              "type": "text",
+              "text": "to the record ingestion date in catalog."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Query by multi fields"],
+          "anchor": "query-by-multi-fields",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Use *`<And></And>`* element to includes 2 or more conditions for Query catalog by multi fields:"
+            },
+            {
+              "type": "text",
+              "text": "Response will contain up to 10 records (maxRecords=\"10\") that includes product version `\"4.0\"` and their ingestion date is Less than the desired date **2022-09-03T00:00:01Z** ."
+            }
+          ]
+        },
+        {
+          "headingPath": ["Query by BBOX"],
+          "anchor": "query-by-bbox",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Response will contain up to 10 records ('maxRecords=\"10\"') that their **BBOX** includes in the desired extent (in example: -180, -190, 180, 90)"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Query by BBOX and region"],
+          "anchor": "query-by-bbox-and-region",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Response will contain up to 10 records ('maxRecords=\"10\"') that their **BBOX includes in the desired extent and their region is contains the word “ירדן”** (`<Literal>%ירדן%</Literal>`)"
+            }
+          ]
+        },
+        {
+          "headingPath": ["Query by productType, ingestionDate and maxResolutionDeg ordered by DESC ingestionDate"],
+          "anchor": "query-by-producttype-ingestiondate-and-maxresolutiondeg-ordered-by-desc-ingestiondate",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Response will contain up to 100 records ('maxRecords=\"100\"') that their **productType** is **'Orthophoto'**, **maxResolutionDeg** is less than **'5.36441E-06'** ordered by **DESC ingestionDate** after **'2023-10-15T00:00:01Z'**"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/ogc/protocols/ogc-wcs",
+      "title": "WCS - Web Coverage Service",
+      "sections": [
+        {
+          "headingPath": [],
+          "blocks": [
+            {
+              "type": "text",
+              "text": "[WCS OGC standard](https://www.ogc.org/standards/wcs) 🌐\n\n[WCS OGC standard (Offline)](/assets/files/17-089r1_WCS_2.1_Interface_Standard_-_Core-688fcbad14b9f0fe6951fb98e9f30541.pdf) 📚\n\n| Operation | Description |\n| --- | --- |\n| GetCapabilities | Retrieves a list of the server’s data, as well as valid WCS operations and parameters |\n| DescribeCoverage | Retrieves an XML document that fully describes the request coverages. |\n| GetCoverage | Returns a coverage in a well known format. Like a WMS GetMap request, but with several extensions to support the retrieval of coverages. |"
+            }
+          ]
+        },
+        {
+          "headingPath": ["GetCapabilities"],
+          "anchor": "getcapabilities",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "A WCS server responding to a **GetCapabilities** request returns metadata about the service, including supported operations and parameters, and a list of the available layers."
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "<DEM-DEM-SERVING-SERVICE_URL>/geoserver/ows?\nservice=WCS&\nversion=2.0.1&\nrequest=GetCapabilities"
+            },
+            {
+              "type": "text",
+              "text": "**Response example**"
+            },
+            {
+              "type": "text",
+              "text": "This request shows an XML file containing the WCS 2.0.1 ***GetCapabilities*** response (the following pictures contains the **dem__gt30e020n40** layer related sub-section)."
+            }
+          ]
+        },
+        {
+          "headingPath": ["DescribeCoverage"],
+          "anchor": "describecoverage",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The purpose of the **DescribeCoverage** request is to additional information about a Coverage a client wants to query. It returns information about the crs, the metadata, the domain, the range and the formats it is available in. A client generally will need to issue a DescribeCoverage request before being sure it can make the proper GetCoverage request"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "<DEM-DEM-SERVING-SERVICE_URL>/geoserver/ows?\nSERVICE=WCS&\nVERSION=1.0.0&\nREQUEST=DescribeCoverage&\nCOVERAGE=n30_e034_1arc_v3"
+            },
+            {
+              "type": "text",
+              "text": "**Response example**"
+            },
+            {
+              "type": "text",
+              "text": "This request shows an XML file containing the DescribeCoverage response of ***n30_e034_1arc_v3*** layer."
+            }
+          ]
+        },
+        {
+          "headingPath": ["GetCoverage"],
+          "anchor": "getcoverage",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The **GetCoverage** operation requests the actual spatial data. It can retrieve subsets of coverages, and the result can be either the coverage itself or a reference to it. The most powerful thing about a GetCoverage request is its ability to subset domains (height and time) and ranges. It can also do resampling, encode in different data formats, and return the resulting file in different ways.\n\nDetailed explanation about params might be found [here](https://www.mapserver.org/ogc/wcs_server.html) 🌐"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "<DEM-DEM-SERVING-SERVICE_URL>/geoserver/ows?\nSERVICE=WCS&\nVERSION=1.0.0&\nREQUEST=GetCoverage&\ncoverage=n30_e034_1arc_v3&\nCRS=EPSG:4326&\nBBOX=33.99986111111111,29.999861111111112,35.000138888888884,31.00013888888889&\nWIDTH=3199&\nHEIGHT=2833&\nFORMAT=PNG"
+            },
+            {
+              "type": "text",
+              "text": "Downloaded data/image for **n30_e034_1arc_v3** layer for **EPSG:4326** projection and for defined **BBOX**"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/ogc/protocols/ogc-wfs",
+      "title": "WFS - Web Feature Service",
+      "sections": [
+        {
+          "headingPath": [],
+          "blocks": [
+            {
+              "type": "text",
+              "text": "[Official OGC documentation(Online)](http://opengeospatial.github.io/e-learning/wmts/text/operations.html) 🌐\n\n[Official OGC documentation(Offline)](/assets/files/web_feature_service_ogc-c63416a4d97e51e4c2e468565bb21539.pdf) 📄\n\nThe OGC Web Feature Service (WFS) Interface Standard defines a set of interfaces for accessing geographic information at the feature and feature property level over the Internet. A feature is an abstraction of real world phenomena, that is it is a representation of anything that can be found in the world. The attributes or characteristics of a geographic feature are referred to as feature properties. WFS offer the means to retrieve or query geographic features in a manner independent of the underlying data stores they publish. Where a WFS is authorized to do so, the service can also update or delete geographic features. An instance of a WFS is also able to store queries in order to enable client applications to retrieve or execute the queries at a later point in time.\n\nThe following table depicts all WFS protocol operations and their supported WFS version:\n\n| Operation | Description | Supported Version |\n| --- | --- | --- |\n| GetCapabilities | Generates a metadata document describing a WFS service provided by server as well as valid WFS operations and parameters | All |\n| DescribeFeatureType | Returns a description of feature types supported by a WFS service | All |\n| GetFeature | Returns a selection of features from a data source including geometry and attribute values | All |\n| LockFeature | Prevents a feature from being edited through a persistent feature lock | All |\n| Transaction | Edits existing feature types by creating, updating, and deleting | All |\n| GetPropertyValue | Retrieves the value of a feature property or part of the value of a complex feature property from the data store for a set of features identified using a query expression | 2.0.0 |\n| GetFeatureWithLock | Returns a selection of features and also applies a lock on those features | 2.0.0 |\n| CreateStoredQuery | Create a stored query on the WFS server | 2.0.0 |\n| DropStoredQuery | Deletes a stored query from the WFS server | 2.0.0 |\n| ListStoredQueries | Returns a list of the stored queries on a WFS server | 2.0.0 |\n| DescribeStoredQueries | Returns a metadata document describing the stored queries on a WFS server | 2.0.0 |\n| GetGMLObject | Retrieves features and elements by ID from a WFS | 1.1.0 |\n\nThe following parameters are common query parameters for all of the provided operations:\n\n| Parameter | Is Required | Description |\n| --- | --- | --- |\n| service | Yes | Service name, value is wfs on this service |\n| version | Yes | Service version, value is one of 1.0.0, 1.1.0, 2.0.0 |\n| request | Yes | Operation name |"
+            }
+          ]
+        },
+        {
+          "headingPath": ["GetCapabilities"],
+          "anchor": "getcapabilities",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The GetCapabilities operation is a GET request to a WFS server for a list of the operations, services or capabilities supported by that service"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "<WFS_SERVICE_URL>/wfs?\n    service=wfs&\n    version=<WFS_SERVICE_VERSION>&\n    request=GetCapabilities&\n    token=<TOKEN>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["DescribeFeatureType"],
+          "anchor": "describefeaturetype",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The DescribeFeatureType request provides information about all or an individual feature type. Specifically, the operation will request a list of features and attributes for the given feature type, or list the feature types available on the service.\n\n| Parameter | Is Required | Description | Default Value |\n| --- | --- | --- | --- |\n| typeNames | No | Name of the feature types to describe (use typeName for WFS 1.1.0 and earlier) | an empty value which will list all the feature types provided by the service |\n| exceptions | No | Format for reporting exceptions, choose one of (`text/xml`, `application/json`, `text/javascript`) | text/xml |\n| outputFormat | No | The output format (`application/json` can be choose) | `application/xml` |\n\nThe following GET request will return a list of all feature types, sorted by namespace"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "<WFS_SERVICE_URL>/wfs?\n    service=wfs&\n    version=<WFS_SERVICE_VERSION>&\n    request=DescribeFeatureType&\n    token=<TOKEN>"
+            },
+            {
+              "type": "text",
+              "text": "The following GET request will list information about a specific feature type named `namespace:featuretype`, the response will be formatted in `application/json` format"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "<WFS_SERVICE_URL>/wfs?\n    service=wfs&\n    version=<WFS_SERVICE_VERSION>&\n    request=DescribeFeatureType&\n    typeNames=namespace:featuretype&\n    outputFormat=application/json&\n    token=<TOKEN>"
+            }
+          ]
+        },
+        {
+          "headingPath": ["GetFeature"],
+          "anchor": "getfeature",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "The GetFeature request queries the server with a set of parameters describing the geographic features to be returned, the request can also be sorted and/or limited.\n\n| Parameter | Is Required | Description | Default Value |\n| --- | --- | --- | --- |\n| typeNames | Yes | Name of the feature type to query from (use typeName for WFS 1.1.0 and earlier) | - |\n| exceptions | No | Format for reporting exceptions, choose one of (`text/xml`, `application/json`, `text/javascript`) | `text/xml` |\n| outputFormat | No | Defines the scheme description language used to describe feature types (one of `gml2`, `gml3`, `shapefile`, `application/json`, `text/javascript`, `csv`) | **gml2 for WFS v1.0.0** and **gml3 for WFS v1.1.0 and v2.0.0** |\n| featureId | No | The Id of a specific feature | - |\n| count | No | The maximum number of features to be returned. Use maxFeatures parameter for WFS versions earlier than 2.0.0 | - |\n| startIndex | No | The index from which the server shall begin presenting results in the response | - |\n| sortBy | No | An attribute to sort the features by (append a +A or +D to the request for ascending or descending order. Default sort is in ascending order.) | - |\n| propertyName | No | Select specific attributes to be retrieved from the feature. A single attribute, or multiple attributes separated by commas can be selected. If some properties in the feature are not-nillable or if they have `minOccurs` greater than zero they will be included in the result even if not requested | - |\n| bbox | No | Search for features that are contained (or partially contained) inside a coordinates box. The format of the BBOX parameter is bbox=a1,b1,a2,b2,[crs] where a1, b1, a2, b2 represent the coordinate values. The optional crs parameter is used to name the CRS for the bbox coordinates. bottom corner coordinate (left or right) to be provided first | - |\n| srsName | No | The coordinate reference system for the returned features to be encoded in | - |\n| resultType | No | The possible values for this parameter are \"results\" and \"hits\". If the value is set to \"results\" the server shall generate a complete response document containing resources that satisfy the operation. If the value is set to \"hits\" the server shall generate an empty response document containing no resource instances and the root element of the response container shall contain the count of the total number of resources that the operation found and the value for the number of resources presented in the response document shall be set to zero. | - |\n\nThe following GET request will get at most the top N features of feature type named `namespace:featuretype` sorted by attributeA, the response will be formatted in `application/json`"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "<WFS_SERVICE_URL>/wfs?\n    service=wfs&\n    version=<WFS_SERVICE_VERSION>&\n    request=GetFeature&\n    typeNames=namespace:featuretype&\n    outputFormat=application/json&\n    count=N&\n    sortBy=attributeA&\n    token=<TOKEN>"
+            },
+            {
+              "type": "text",
+              "text": "The following GET request will search for all the features contained or partially contained by the specified bounding box in the specified coordinate reference system (`EPSG:4326`). The retrieved features will be encoded in `EPSG:4326` as well as requested by the srsName parameter value."
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "<WFS_SERVICE_URL>/wfs?\n    service=wfs&\n    version=<WFS_SERVICE_VERSION>&\n    request=GetFeature&\n    typeNames=namespace:featuretype&\n    bbox=51.607317,5.106151,51.629884,5.228022,urn:ogc:def:crs:EPSG::4326&\n    srsName=urn:ogc:def:crs:EPSG::4326&\n    token=<TOKEN>"
+            },
+            {
+              "type": "text",
+              "text": "The following GET request will retrieve a specific feature by provided featureId FID"
+            },
+            {
+              "type": "code",
+              "language": null,
+              "code": "<WFS_SERVICE_URL>/wfs?\n    service=wfs&\n    version=<WFS_SERVICE_VERSION>&\n    request=GetFeature&\n    typeNames=namespace:featuretype&\n    featureId=FID&\n    token=<TOKEN>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/docs/ogc/protocols/ogc-wmts",
+      "title": "WMTS - Web Map Tile Service",
+      "sections": [
+        {
+          "headingPath": [],
+          "blocks": [
+            {
+              "type": "text",
+              "text": "[WMTS OGC standard](https://www.ogc.org/standards/wmts) 🌐\n\n[WMTS OGC standard](/assets/files/07-057r7_Web_Map_Tile_Service_Standard-1fa13423b2d8519065a7d860b864b8d7.pdf) 📚\n\n[OGC e-learning](http://opengeospatial.github.io/e-learning/wmts/text/operations.html) 🌐\n\n| Operation | Description |\n| --- | --- |\n| GetCapabilities | Retrieves metadata about the service, including supported operations and parameters, and a list of the available layers. |\n| GetTile | Retrieves a map image for a specified area and content. |\n| GetFeatureInfo (optional) | Retrieves the underlying data, including geometry and attribute values, for a pixel location on a map. |"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

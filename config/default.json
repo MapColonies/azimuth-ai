@@ -32,5 +32,96 @@
         "options": null
       }
     }
+  },
+  "services": {
+    "db": {
+      "host": "localhost",
+      "port": 5432,
+      "database": "azimuth",
+      "user": "azimuth",
+      "schema": "public",
+      "ssl": {
+        "enabled": false,
+        "rejectUnauthorized": true
+      },
+      "migrationsPath": "./migrations",
+      "runMigrations": true,
+      "connectionTimeoutMs": 5000,
+      "maxConnections": 10
+    },
+    "corpus": {
+      "pollIntervalMs": 600000,
+      "fetchTimeoutMs": 30000,
+      "chunkMaxTokens": 480,
+      "chunkOverlapTokens": 64,
+      "embedBatchSize": 16
+    },
+    "portal": {
+      "url": "https://mapcolonies.github.io/developer-portal"
+    },
+    "llm": {
+      "fallbackModels": [],
+      "timeoutMs": 60000,
+      "maxTokens": 1024,
+      "temperature": 0.2
+    },
+    "embeddings": {
+      "model": "Xenova/bge-small-en-v1.5",
+      "dimensions": 384,
+      "dtype": "fp32",
+      "allowRemoteModels": true,
+      "queryInstruction": "Represent this sentence for searching relevant passages: "
+    },
+    "cors": {
+      "allowedOrigins": ["https://mapcolonies.github.io"]
+    },
+    "retrieval": {
+      "candidates": 30,
+      "topK": 8,
+      "rrfK": 60,
+      "relevanceFloor": 0.65,
+      "pathWeights": []
+    },
+    "workedExamples": {
+      "fetchTimeoutMs": 30000,
+      "seedSetSimilarityThreshold": 0.8
+    },
+    "llmCache": {
+      "enabled": false
+    },
+    "chat": {
+      "heartbeatMs": 15000
+    },
+    "qaLog": {
+      "retentionDays": 30,
+      "purgeIntervalMs": 3600000
+    },
+    "conversations": {
+      "ttlHours": 24,
+      "historyTurns": 3,
+      "purgeIntervalMs": 3600000
+    },
+    "handoff": {
+      "contactName": "the MapColonies support contact (not configured yet)"
+    },
+    "limits": {
+      "trustedProxyHops": 1,
+      "ipRateLimit": {
+        "windowMs": 60000,
+        "maxRequests": 10
+      },
+      "maxQuestionChars": 4000,
+      "maxConcurrentRequests": 8,
+      "concurrencyRetryAfterSeconds": 5,
+      "dailyTokenBudget": 200000
+    },
+    "a2a": {
+      "enabled": false,
+      "publicUrl": "http://localhost:8080/a2a",
+      "apiKeyHeader": "x-api-key",
+      "apiKeys": [],
+      "taskTtlMinutes": 60,
+      "maxTasks": 1000
+    }
   }
 }

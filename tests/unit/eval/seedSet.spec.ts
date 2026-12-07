@@ -1,0 +1,130 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { assertOutsideGitRepos } from '@common/pathGuard';
+import {
+  loadSeedSet,
+  normalizePagePath,
+  parseSeedSet,
+  resolveSeedSetPath,
+  searchTextOf,
+  SEED_SET_ENV,
+  SeedSetError,
+  unknownExpectedPages,
+} from '@src/eval/seedSet';
+
+const FIXTURE = path.resolve(__dirname, '../../fixtures/eval/synthetic-seed-set.jsonl');
+
+const VALID = { id: 'a', question: 'q', language: 'en', kind: 'how_to', expectedPages: ['/docs/x'], answerPoints: [] };
+
+describe('seed set', () => {
+  const scratch = mkdtempSync(path.join(os.tmpdir(), 'azimuth-seed-test-'));
+
+  afterAll(() => {
+    rmSync(scratch, { recursive: true, force: true });
+  });
+
+  it('should load the synthetic fixture and normalize page paths', async () => {
+    const items = await loadSeedSet(FIXTURE);
+
+    expect(items).toHaveLength(5);
+    expect(items[2]?.expectedPages).toEqual(['/docs/MapColonies/DEM/Services/elevation']);
+    expect(items[3]?.searchQueryEn).toBeDefined();
+  });
+
+  it('should normalize paths, URLs, fragments and trailing slashes', () => {
+    expect(normalizePagePath('docs/a/b/')).toBe('/docs/a/b');
+    expect(normalizePagePath('https://portal.test/docs/a#frag')).toBe('/docs/a');
+    expect(normalizePagePath('/docs/a?x=1')).toBe('/docs/a');
+  });
+
+  it('should strip the portal baseUrl, so a page copied from the browser equals the Corpus path', () => {
+    const portal = 'https://mapcolonies.github.io/developer-portal';
+
+    expect(normalizePagePath(`${portal}/docs/MapColonies/Raster/services/raster-export/`, portal)).toBe(
+      '/docs/MapColonies/Raster/services/raster-export'
+    );
+    expect(normalizePagePath('/developer-portal/docs/a#x', `${portal}/`)).toBe('/docs/a');
+    expect(normalizePagePath('/docs/a', portal)).toBe('/docs/a');
+    expect(normalizePagePath('/developer-portalx/docs/a', portal)).toBe('/developer-portalx/docs/a');
+    expect(normalizePagePath('/docs/a', 'http://localhost:3000/')).toBe('/docs/a');
+
+    const [item] = parseSeedSet(JSON.stringify({ ...VALID, expectedPages: [`${portal}/docs/a/`] }), { portalUrl: portal });
+
+    expect(item?.expectedPages).toEqual(['/docs/a']);
+  });
+
+  it('should name the items whose expected pages are not in the Corpus', () => {
+    const items = parseSeedSet([JSON.stringify(VALID), JSON.stringify({ ...VALID, id: 'b', expectedPages: ['/docs/x', '/docs/typo'] })].join('\n'));
+
+    expect(unknownExpectedPages(items, new Set(['/docs/x']))).toEqual([{ id: 'b', pages: ['/docs/typo'] }]);
+    expect(unknownExpectedPages(items, new Set(['/docs/x', '/docs/typo']))).toEqual([]);
+  });
+
+  it('should report every problem by line and field without echoing the content', () => {
+    const text = [
+      JSON.stringify(VALID),
+      '{not json',
+      JSON.stringify({ ...VALID, id: 'b', kind: 'other', expectedPages: [] }),
+      JSON.stringify(VALID),
+    ].join('\n');
+
+    const failure = ((): Error | undefined => {
+      try {
+        parseSeedSet(text);
+        return undefined;
+      } catch (error) {
+        return error as Error;
+      }
+    })();
+    const message = failure?.message ?? '';
+
+    expect(failure).toBeInstanceOf(SeedSetError);
+    expect(message).toContain('line 2: not valid JSON');
+    expect(message).toContain('line 3: "kind"');
+    expect(message).toContain('line 3: "expectedPages"');
+    expect(message).toContain('line 4: duplicate id');
+    expect(message).not.toContain('{not json');
+  });
+
+  it('should reject an empty Seed set', () => {
+    expect(() => parseSeedSet('\n\n')).toThrow('no items');
+  });
+
+  it('should choose the text to search: the English form first, the question itself when it is English, nothing otherwise', () => {
+    const [english, , , withForm, withoutForm] = parseSeedSet(
+      [
+        JSON.stringify(VALID),
+        JSON.stringify({ ...VALID, id: 'x' }),
+        JSON.stringify({ ...VALID, id: 'y' }),
+        JSON.stringify({ ...VALID, id: 'f', language: 'he', searchQueryEn: 'english form' }),
+        JSON.stringify({ ...VALID, id: 'n', language: 'he' }),
+      ].join('\n')
+    );
+
+    expect(searchTextOf(english!)).toEqual({ query: 'q', via: 'question' });
+    expect(searchTextOf(withForm!)).toEqual({ query: 'english form', via: 'searchQueryEn' });
+    expect(searchTextOf(withoutForm!)).toBeUndefined();
+  });
+
+  describe('private location', () => {
+    it('should require AZIMUTH_SEED_SET', () => {
+      expect(() => resolveSeedSetPath({})).toThrow('AZIMUTH_SEED_SET');
+    });
+
+    it('should accept a path outside every git work tree', () => {
+      const file = path.join(scratch, 'seed.jsonl');
+      writeFileSync(file, '');
+
+      expect(resolveSeedSetPath({ [SEED_SET_ENV]: file })).toBe(file);
+    });
+
+    it('should refuse a path inside a git work tree (this repository)', () => {
+      expect(() => resolveSeedSetPath({ [SEED_SET_ENV]: FIXTURE })).toThrow('inside the git work tree');
+      expect(() => assertOutsideGitRepos(path.join(process.cwd(), 'eval-results', 'not-yet-created'), 'the output')).toThrow(
+        'inside the git work tree'
+      );
+    });
+  });
+});

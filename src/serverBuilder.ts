@@ -1,4 +1,4 @@
-import express, { json, Router } from 'express';
+import express, { Router, json, type RequestHandler } from 'express';
 import compression from 'compression';
 import { OpenapiViewerRouter } from '@map-colonies/openapi-express-viewer';
 import { getErrorHandlerMiddleware } from '@map-colonies/error-express-handler';
@@ -10,8 +10,14 @@ import { collectMetricsExpressMiddleware } from '@map-colonies/prometheus';
 import { Registry } from 'prom-client';
 import type { ConfigType } from '@common/config';
 import { SERVICES } from '@common/constants';
-import { RESOURCE_NAME_ROUTER_SYMBOL } from './resourceName/routes/resourceNameRouter';
-import { ANOTHER_RESOURCE_ROUTER_SYMBOL } from './anotherResource/routes/anotherResourceRouter';
+import { accessLogOptions } from '@common/accessLog';
+import { HEALTH_ROUTER_SYMBOL } from './health/routes/healthRouter';
+import { CHAT_ROUTER_SYMBOL } from './chat/chatRouter';
+import { A2A_ROUTER_SYMBOL } from './a2a/a2aRouter';
+import { chatErrorHandler } from './chat/chatController';
+import { chatCors } from './chat/cors';
+import { sseAwareCompressionFilter } from './chat/sseWriter';
+import { LIMITS_SERVICES } from './limits/tokens';
 
 @injectable()
 export class ServerBuilder {
@@ -21,8 +27,10 @@ export class ServerBuilder {
     @inject(SERVICES.CONFIG) private readonly config: ConfigType,
     @inject(SERVICES.LOGGER) private readonly logger: Logger,
     @inject(SERVICES.METRICS) private readonly metricsRegistry: Registry,
-    @inject(RESOURCE_NAME_ROUTER_SYMBOL) private readonly resourceNameRouter: Router,
-    @inject(ANOTHER_RESOURCE_ROUTER_SYMBOL) private readonly anotherResourceRouter: Router
+    @inject(HEALTH_ROUTER_SYMBOL) private readonly healthRouter: Router,
+    @inject(CHAT_ROUTER_SYMBOL) private readonly chatRouter: Router,
+    @inject(A2A_ROUTER_SYMBOL) private readonly a2aRouter: Router,
+    @inject(LIMITS_SERVICES.IP_RATE_LIMIT_MIDDLEWARE) private readonly ipRateLimit: RequestHandler
   ) {
     this.serverInstance = express();
   }
@@ -45,18 +53,29 @@ export class ServerBuilder {
   }
 
   private buildRoutes(): void {
-    this.serverInstance.use('/resourceName', this.resourceNameRouter);
-    this.serverInstance.use('/anotherResource', this.anotherResourceRouter);
+    this.serverInstance.use('/health', this.healthRouter);
+    this.serverInstance.use('/v1/chat', this.chatRouter);
     this.buildDocsRoutes();
   }
 
   private registerPreRoutesMiddleware(): void {
     this.serverInstance.use(collectMetricsExpressMiddleware({ registry: this.metricsRegistry }));
-    this.serverInstance.use(httpLogger({ logger: this.logger, ignorePaths: ['/metrics'] }));
+    this.serverInstance.use(httpLogger({ logger: this.logger, ignorePaths: ['/metrics'], ...accessLogOptions }));
 
     if (this.config.get('server.response.compression.enabled')) {
-      this.serverInstance.use(compression(this.config.get('server.response.compression.options') as unknown as compression.CompressionFilter));
+      const options = (this.config.get('server.response.compression.options') ?? {}) as compression.CompressionOptions;
+      // the chat stream must not be compressed: compression buffers, which would hold the SSE events back
+      this.serverInstance.use(compression({ ...options, filter: sseAwareCompressionFilter }));
     }
+
+    // before body parsing and validation, so preflights are answered and error responses carry the CORS headers too
+    this.serverInstance.use('/v1/chat', chatCors(this.config.get('services.cors.allowedOrigins')));
+    // right after CORS, so its 429 is readable by the widget, and before parsing, so a flood costs nothing
+    this.serverInstance.use('/v1/chat', this.ipRateLimit);
+
+    // the A2A endpoint (Agent Card + JSON-RPC) parses and answers its own requests: it is not part of the OpenAPI document, and a
+    // body that is not JSON gets its JSON-RPC parse error instead of the generic error handler (whose log would quote the body)
+    this.serverInstance.use(this.a2aRouter);
 
     this.serverInstance.use(json(this.config.get('server.request.payload')));
 
@@ -66,6 +85,7 @@ export class ServerBuilder {
   }
 
   private registerPostRoutesMiddleware(): void {
+    this.serverInstance.use('/v1/chat', chatErrorHandler);
     this.serverInstance.use(getErrorHandlerMiddleware());
   }
 }

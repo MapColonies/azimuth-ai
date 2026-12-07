@@ -7,7 +7,7 @@ global:
 
 mclabels:
   component: backend
-  partOf: boilerplates
+  partOf: azimuth
   owner: common
   prometheus:
     enabled: true
@@ -21,9 +21,11 @@ resetOnConfigChange: false
 nameOverride: ""
 fullnameOverride: ""
 
+# azimuth-ai validates a locally defined config schema (src/common/schema.ts), which the config server does not know,
+# so it must run in offline mode: the config comes from config/*.json and the environment variables below
 configManagement:
-  offlineMode: false
-  name: 'service-name'
+  offlineMode: true
+  name: 'azimuth-ai'
   version: 'latest'
   serverUrl: 'http://localhost:8080/api'
 
@@ -34,12 +36,13 @@ livenessProbe:
   failureThreshold: 6
   path: /liveness
 
+# readiness checks the database connection, liveness is cheap on purpose (a database outage must not restart the pod)
 readinessProbe:
   enabled: true
   initialDelaySeconds: 10
   timeoutSeconds: 5
   failureThreshold: 6
-  path: /liveness
+  path: /readiness
 
 podAnnotations: {}
 
@@ -66,10 +69,160 @@ caPath: '/usr/local/share/ca-certificates'
 caKey: 'ca.crt'
 
 image:
-  repository: ts-server-boilerplate
+  repository: azimuth-ai
   # If commented, appVersion will be taken. See: _helpers.tpl
   # tag: 'latest'
   pullPolicy: IfNotPresent
+
+# Postgres with the pgvector extension. Migrations never create the extension, so it must already be installed in the database
+db:
+  host: localhost  # required in practice: the in-cluster service of the Postgres, e.g. <cluster>-rw.<namespace>.svc
+  port: 5432
+  database: azimuth
+  schema: public
+  runMigrations: true
+  # empty keeps the engine default. The pool is per pod: on a Postgres shared with other services
+  # keep replicas x maxConnections small
+  maxConnections: ''  # DB_MAX_CONNECTIONS, default 10
+  connectionTimeoutMs: ''  # DB_CONNECTION_TIMEOUT_MS, default 5000
+  ssl:
+    enabled: false
+    rejectUnauthorized: true
+    caPath: ''  # a CA file mounted with extraVolumes / extraVolumeMounts
+  # Secret holding the credentials. Its keys default to the ones of a CloudNativePG application secret (<cluster>-app)
+  secret:
+    name: azimuth-ai-db
+    usernameKey: username
+    passwordKey: password
+    # optional: read the connection details from the same Secret instead of the values above
+    hostKey: ''
+    portKey: ''
+    databaseKey: ''
+
+# Everything below is rendered into the config map only when set (an empty value keeps the engine default of config/default.json and
+# src/common/schema.ts, listed next to each key). Numbers are rendered as integers (int64), so 2000000 never becomes 2e+06.
+
+# The Corpus (azimuth-corpus.json) the engine ingests and polls for a new version
+corpus:
+  url: ''  # http(s):// or file:// URL, e.g. https://mapcolonies.github.io/developer-portal/azimuth-corpus.json. Without it the engine stays not_ready
+  # Optional: read the Corpus from a ConfigMap instead of a URL (the Corpus is ~765 KB, under the 1 MiB ConfigMap limit). Meant for dev
+  # until the portal is deployed to GitHub Pages; afterwards set corpus.url and leave this empty. When name is set, the ConfigMap is mounted
+  # (a directory mount, so an updated ConfigMap reaches the pod and the poll picks it up) and CORPUS_URL becomes file://<mountPath>/<key>.
+  # corpus.url must then be empty. Create it with: oc create configmap azimuth-corpus --from-file=azimuth-corpus.json=<path>
+  configMap:
+    name: ''
+    key: azimuth-corpus.json
+    mountPath: /etc/azimuth/corpus
+  pollIntervalMs: ''  # default 600000, how often the Corpus is checked for a new version
+  fetchTimeoutMs: ''  # default 30000
+  chunkMaxTokens: ''  # default 480 (changing the chunking re-ingests the Corpus)
+  chunkOverlapTokens: ''  # default 64
+  # Chunks embedded at once; the memory of the ONNX embedder grows with it (default 16 peaked at 1.5 GB RSS on the real Corpus, see resources).
+  # The chart sets 2: the same ingestion time on this Corpus (755 chunks), about half the memory.
+  embedBatchSize: 2
+# reviewed Worked examples (MAPCO-12500): http(s):// or file:// URL of the JSONL file. Empty: no Worked examples. They are real support
+# questions: keep the file out of public repositories (a file:// path inside a git work tree is refused).
+# The url goes into the config map in clear text, so it must not carry credentials. A private location (an access token in the query,
+# a secret-mounted file) belongs in a Secret: set secret.name and the url is read from its urlKey (WORKED_EXAMPLES_URL) instead.
+# The cluster has no Seed set (it stays private), so the engine logs a warning that the examples were not checked against it: the
+# overlap check is run by `npm run eval` (see README, Worked examples).
+workedExamples:
+  url: ''
+  fetchTimeoutMs: ''  # default 30000, http(s) only
+  seedSetSimilarityThreshold: ''  # default 0.8, used only where AZIMUTH_SEED_SET is set (not in the cluster)
+  secret:
+    name: ''
+    urlKey: url
+portal:
+  url: ''  # default https://mapcolonies.github.io/developer-portal, source links are this URL + page path + #anchor
+cors:
+  allowedOrigins: []  # default ["https://mapcolonies.github.io"]
+# Local embedding model (@huggingface/transformers). The image bakes Xenova/bge-small-en-v1.5 in and forbids remote downloads,
+# so another model needs another image. Changing the model or dimensions re-ingests the Corpus.
+embeddings:
+  model: ''  # default Xenova/bge-small-en-v1.5
+  dimensions: ''  # default 384
+  dtype: ''  # default fp32 (q8 is smaller and faster but is another model file)
+  queryInstruction: ''  # default the BGE retrieval instruction, prefixed to queries only
+  cacheDir: ''  # default: set by the image to /usr/src/app/models
+  allowRemoteModels: ''  # default: set by the image to false; "true"/"false"
+# Hybrid search: vector and full text candidates merged by reciprocal rank fusion
+retrieval:
+  candidates: ''  # default 30
+  topK: ''  # default 8
+  rrfK: ''  # default 60
+  relevanceFloor: ''  # default 0.65, best cosine similarity below which the answer is not_covered without an LLM call
+  pathWeights: []  # default []; [{ prefix: /docs/MapColonies/openstreetmap/osm-carto, weight: 0.5 }], the longest matching prefix wins
+chat:
+  heartbeatMs: ''  # default 15000, interval of the SSE ": ping" comments
+# abuse limits and the daily token budget (MAPCO-12499)
+limits:
+  trustedProxyHops: ''  # default 1: the OpenShift router adds the client address to X-Forwarded-For
+  ipRateLimit:
+    windowMs: ''  # default 60000
+    maxRequests: ''  # default 10 per client IP and window, per replica
+  maxQuestionChars: ''  # default 4000
+  maxConcurrentRequests: ''  # default 8 per replica
+  concurrencyRetryAfterSeconds: ''  # default 5, the Retry-After of a 429 for the concurrency limit
+  dailyTokenBudget: ''  # default 200000 prompt + completion tokens per UTC day, shared by all replicas
+# the grading log of answers (MAPCO-12495)
+qaLog:
+  retentionDays: ''  # default 30
+  purgeIntervalMs: ''  # default 3600000
+# conversation memory for follow-up questions (MAPCO-12497)
+conversations:
+  ttlHours: ''  # default 24
+  historyTurns: ''  # default 3
+  purgeIntervalMs: ''  # default 3600000
+# who a user is sent to when the docs cannot help (MAPCO-12496); the default name is a placeholder until the contact is named
+handoff:
+  contactName: ''
+  contactUrl: ''
+  channel: ''
+# the A2A endpoint for an Orchestrator (MAPCO-12505): Agent Card at /.well-known/agent-card.json, JSON-RPC at /a2a. Post-MVP, off by default.
+a2a:
+  enabled: false
+  publicUrl: ''  # REQUIRED when enabled (the chart refuses an empty value): the public URL of the JSON-RPC endpoint, e.g. https://<route host>/a2a (the Agent Card advertises it)
+  apiKeyHeader: ''  # default x-api-key
+  taskTtlMinutes: ''  # default 60: how long GetTask (tasks/get) finds a task, in memory per replica
+  maxTasks: ''  # default 1000 per replica
+  # Secret holding the accepted API keys as a JSON array (A2A_API_KEYS), e.g. ["<key>"]; without it every call is refused with 401.
+  # Once secret.name is set the Secret must exist: the reference is not optional, so a missing Secret keeps the pod from starting.
+  secret:
+    name: ''
+    apiKeysKey: api-keys
+# OpenAI compatible LLM API: the provider is configuration only
+llm:
+  baseUrl: ''  # e.g. https://openrouter.ai/api/v1
+  model: ''
+  fallbackModels: []  # models tried in order after a 429, 5xx or timeout before the first token
+  timeoutMs: ''  # default 60000, per model attempt
+  maxTokens: ''  # default 1024, tokens of an answer
+  temperature: ''  # default 0.2
+  # Secret holding the API key (LLM_API_KEY); without it the chat endpoint answers llm_unavailable
+  secret:
+    name: ''
+    apiKeyKey: api-key
+# Development only: an on-disk cache of LLM responses. It is never used in production, so it is off here and the chart refuses to render
+# it enabled when the environment (mclabels.environment, else global.mclabels.environment) is production. When on, llmCache.dir must be writable (mount an emptyDir with extraVolumes).
+llmCache:
+  enabled: false
+  dir: ''
+# DEMO ONLY: runs scripts/fake-llm (a deterministic OpenAI compatible server that answers from the first retrieved passage) as a sidecar of
+# the same image and points the engine at it, so the stack can be demonstrated without an LLM key. Its answers are canned, not real:
+# never enable it for anything users rely on. It replaces llm.baseUrl and llm.model, so those and llm.secret must be empty, and the chart
+# refuses to render it when the environment (mclabels.environment, else global.mclabels.environment) is production.
+fakeLlm:
+  enabled: false
+  port: 8090
+  tokenDelayMs: ''  # default 30
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 96Mi
 
 server:
   port: 8080
@@ -93,15 +246,19 @@ telemetry:
     enabled: true
     url: http://localhost:55681/v1/trace
 
+# Sized from a local run of the compiled app on the real Corpus (65 pages, 755 chunks, bge-small fp32 on the CPU), peak RSS (VmHWM):
+#   corpus.embedBatchSize 16: 1.54 GB, 4: 0.83 GB, 2: 0.71 GB, 1: 0.63 GB; idle after ingestion and 3 questions: 0.69 GB with 2.
+# So 1Gi holds batch size 2 with headroom for a re-ingestion on a new Corpus version. Raising embedBatchSize needs a higher limit.
+# CPU matters only while ingesting (a minute or two with a full core); questions are light.
 resources:
   enabled: true
   value:
     limits:
-      cpu: 100m
-      memory: 128Mi
+      cpu: '1'
+      memory: 1Gi
     requests:
-      cpu: 100m
-      memory: 128Mi
+      cpu: 250m
+      memory: 768Mi
 
 route:
   enabled: true

@@ -89,6 +89,9 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
 
+      - name: Start Postgres with pgvector for the integration tests
+        run: docker compose up -d --wait
+
       - name: Run tests
         run: npm run test
 

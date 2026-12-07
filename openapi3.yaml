@@ -1,74 +1,128 @@
 openapi: 3.0.1
 info:
-  title: service-name
-  description: basic template for map colonies service
-  version: 1.0.0
+  title: azimuth-ai
+  description: AzimuthAI engine, the retrieval-augmented docs chatbot service behind the MapColonies developer portal
+  version: 0.1.0
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
 paths:
-  /anotherResource:
+  /health:
     get:
-      operationId: getAnotherResource
+      operationId: getHealth
       tags:
-        - anotherResource
-      summary: gets the resource
+        - health
+      summary: reports the state of the service and its dependencies
+      description: >-
+        Returns 200 while the database is reachable and 503 when it is not. A reachable database without the installed
+        pgvector extension is reported as `degraded` with a 200, so the cause stays visible in the body.
       responses:
         200:
-          description: OK
+          description: The database is reachable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/anotherResource'
+                $ref: '#/components/schemas/health'
         400:
           description: Bad Request
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/error'
-  /resourceName:
-    get:
-      operationId: getResourceName
-      tags:
-        - resourceName
-      summary: gets the resource
-      responses:
-        200:
-          description: OK
+        503:
+          description: The database is unreachable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/resource'
-        400:
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/error'
+                $ref: '#/components/schemas/health'
+  /v1/chat:
     post:
-      operationId: createResource
+      operationId: postChat
       tags:
-        - resourceName
-      summary: creates a new record of type resource
+        - chat
+      summary: asks a question and streams the cited answer over Server-Sent Events
+      description: >-
+        The widget endpoint. Errors that happen before the stream starts are JSON `{ code, message }` with a 4xx/5xx status.
+        Otherwise the response is `200 text/event-stream` with, in order: one `sources` event (`sourcesEvent`), any number of
+        `text` events (`textEvent`, Markdown deltas citing sources as `[n]`), then exactly one terminal `done` (`doneEvent`) or
+        `error` (`errorEvent`) event. Each event is `event: <name>` and `data: <json>` followed by a blank line; a `: ping` comment
+        is sent every 15 seconds. Citations are built on the server from the retrieved passages only.
+
+
+        Conversations (follow-up questions): without `conversationId` the server starts a conversation and issues its id in the `sources`
+        and `done` events; the client sends it back with the next message, which is then understood in the context of the latest turns
+        (3 by default). A conversation expires 24 hours after its last activity. An unknown or expired `conversationId` is a 404
+        `conversation_not_found`, before the stream starts: the client starts a new conversation by sending no id. A follow-up, or a
+        message in Hebrew, is first rewritten into a self-contained English search query, and the answer is in the language of the
+        question (code, requests and identifiers stay English).
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/resource'
+              $ref: '#/components/schemas/chatRequest'
       responses:
-        201:
-          description: created
+        200:
+          description: The answer stream
           content:
-            application/json:
+            text/event-stream:
               schema:
-                $ref: '#/components/schemas/resource'
+                description: >-
+                  Server-Sent Events (see the operation description). The `data` of each event is the JSON object of its name:
+                  sources, text, done or error.
+                oneOf:
+                  - $ref: '#/components/schemas/sourcesEvent'
+                  - $ref: '#/components/schemas/textEvent'
+                  - $ref: '#/components/schemas/doneEvent'
+                  - $ref: '#/components/schemas/errorEvent'
         400:
-          description: Bad Request
+          description: The body is not a valid chat request (code `invalid_request`)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/error'
+                $ref: '#/components/schemas/chatError'
+        404:
+          description: >-
+            Unknown or expired conversationId (code `conversation_not_found`), before the stream starts. The conversation expires 24
+            hours after its last activity; retry without a conversationId to start a new one.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/chatError'
+        413:
+          description: >-
+            The question is longer than the configured limit (code `question_too_long`), or the request body is over the payload limit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/chatError'
+        429:
+          description: >-
+            Over the per client IP rate limit or the global concurrency limit (code `rate_limited`), or the daily token budget is used up
+            (code `budget_exhausted`, Retry-After is the time to the next UTC midnight). CORS headers are sent for allowed origins, so the
+            browser can read this response.
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/chatError'
+        500:
+          description: Unexpected error before the stream started (code `internal`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/chatError'
+        503:
+          description: The documentation corpus is not ingested yet (code `not_ready`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/chatError'
 security:
   - {}
 components:
@@ -80,27 +134,212 @@ components:
       properties:
         message:
           type: string
-    resource:
+    health:
+      type: object
+      required:
+        - status
+        - db
+        - pgvector
+        - corpus
+      properties:
+        status:
+          type: string
+          description: ok when the database is up and pgvector is installed, degraded when the database is up but pgvector is not installed, down when the database is unreachable
+          enum:
+            - ok
+            - degraded
+            - down
+        db:
+          type: string
+          description: Whether a connection to the database could be established
+          enum:
+            - up
+            - down
+        pgvector:
+          type: object
+          description: State of the pgvector extension (both flags are false while the database is down)
+          required:
+            - available
+            - installed
+          properties:
+            available:
+              type: boolean
+              description: The extension is offered by the Postgres server (listed in pg_available_extensions)
+            installed:
+              type: boolean
+              description: The extension is installed in the connected database (listed in pg_extension)
+        corpus:
+          type: object
+          description: The active (searchable) corpus; version is null before the first ingestion or while the database is down
+          required:
+            - version
+            - chunks
+          properties:
+            version:
+              type: string
+              nullable: true
+              description: The version of the ingested azimuth-corpus.json
+            chunks:
+              type: integer
+              description: The number of stored chunks of the active corpus
+    chatRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          minLength: 1
+          description: The question, in Markdown or plain text
+        conversationId:
+          type: string
+          format: uuid
+          description: >-
+            The conversation to continue, as issued by the server in an earlier sources or done event. Omit it to start a new
+            conversation. Unknown or expired ids are rejected with 404 `conversation_not_found`.
+    chatError:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - invalid_request
+            - conversation_not_found
+            - question_too_long
+            - rate_limited
+            - budget_exhausted
+            - not_ready
+            - internal
+        message:
+          type: string
+    source:
       type: object
       required:
         - id
-        - name
-        - description
+        - title
+        - url
+        - kind
       properties:
         id:
-          type: number
-          format: int64
-        name:
+          type: integer
+          minimum: 1
+          description: The number the answer cites as [n]
+        title:
           type: string
-        description:
+        section:
           type: string
-    anotherResource:
-      type: object
-      required:
-        - kind
-        - isAlive
-      properties:
+          description: Heading path, "Heading > Sub"
+        url:
+          type: string
+          description: Absolute portal URL, the configured portal URL + path + optional #anchor
         kind:
           type: string
-        isAlive:
+          enum:
+            - page
+            - openapi
+            - worked_example
+    sourcesEvent:
+      type: object
+      description: 'Data of the first event, `event: sources`: the retrieved sources offered to the LLM, numbered'
+      required:
+        - conversationId
+        - messageId
+        - sources
+      properties:
+        conversationId:
+          type: string
+          format: uuid
+        messageId:
+          type: string
+          format: uuid
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/source'
+    textEvent:
+      type: object
+      description: 'Data of `event: text`, a Markdown delta of the answer'
+      required:
+        - delta
+      properties:
+        delta:
+          type: string
+    doneEvent:
+      type: object
+      description: 'Data of the terminal `event: done`'
+      required:
+        - conversationId
+        - messageId
+        - citations
+        - outcome
+      properties:
+        conversationId:
+          type: string
+          format: uuid
+        messageId:
+          type: string
+          format: uuid
+        citations:
+          type: array
+          description: The sources cited in the text, deduplicated, in order of first citation; empty unless the outcome is answered
+          items:
+            $ref: '#/components/schemas/source'
+        outcome:
+          type: string
+          description: |
+            `not_covered` also covers a pasted request the engine declines to check (an XML body, fetch or axios code): the `text` is
+            then a one-line, server written decline asking for a curl command, a raw URL or a JSON body.
+          enum:
+            - answered
+            - not_covered
+            - refused
+            - handoff
+        suggestedRequest:
+          $ref: '#/components/schemas/suggestedRequest'
+    suggestedRequest:
+      type: object
+      description: |
+        The corrected request the server appended to the end of the answer text (after the label "Suggested request (...)" and as a
+        fenced code block), when the user pasted a request that has problems and a corrected one passed the engine's request check.
+        The model never writes it. Absent when the user pasted no request, the request is fine, or no checked correction exists.
+      required:
+        - code
+        - language
+        - checked
+      properties:
+        code:
+          type: string
+          description: The request, with `<TOKEN>` for the credential and the documented host placeholder (for example `<ELEVATION_SERVICE_URL>`), never the user's own values
+        language:
+          type: string
+          description: The language of the code block, `bash` for a curl command, `json` for a body, `text` for a URL
+          example: bash
+        checked:
           type: boolean
+          description: |
+            True when the request was checked against the OpenAPI spec named by `specId` (label "checked against the ... OpenAPI spec").
+            False when it was built from an example of the docs, for a service without an OpenAPI spec such as an OGC key-value URL (label
+            "not checked: built from a documented example").
+        specId:
+          type: string
+          description: Id of the OpenAPI spec of the Corpus the request was checked against (for example `elevation-openapi`); only when `checked`
+          example: elevation-openapi
+    errorEvent:
+      type: object
+      description: 'Data of the terminal `event: error`'
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - llm_unavailable
+            - budget_exhausted
+            - internal
+        message:
+          type: string
