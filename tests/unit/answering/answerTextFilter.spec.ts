@@ -61,6 +61,28 @@ describe('AnswerTextFilter', () => {
       expect(emissions[0]).toBe('Send the request ');
     });
 
+    it('should turn lenticular citations, also with a †-suffix, into [n] and record them', () => {
+      const { text, filter } = run(['Send POST /points 【2】 with a token 【1】【6】. Errors are listed 【3†L4-L9】 and 【1, 3】.']);
+
+      expect(text).toBe('Send POST /points [2] with a token [1]. Errors are listed [3] and [1][3].');
+      expect(filter.citedIds).toEqual([2, 1, 3]);
+    });
+
+    it('should hold a lenticular citation split across deltas until it closes', () => {
+      const { text, emissions, filter } = run(['Up to 250 points 【', '2†L1', '0-L12】 per request.']);
+
+      expect(emissions.slice(0, 2)).toEqual(['Up to 250 points ', '']);
+      expect(text).toBe('Up to 250 points [2] per request.');
+      expect(filter.citedIds).toEqual([2]);
+    });
+
+    it('should collapse a repeated lenticular citation and leave lenticular data, code and an unclosed bracket alone', () => {
+      const { text, filter } = run(['Twice 【1】【1】, data 【34, 31】, code `【2】`, and a stray 【 at the end']);
+
+      expect(text).toBe('Twice [1], data 【34, 31】, code `【2】`, and a stray 【 at the end');
+      expect(filter.citedIds).toEqual([1]);
+    });
+
     it('should not touch bracketed numbers inside code', () => {
       const { text, filter } = run(['Example [1]:\n```json\n{"positions": [9]}\n```\nand `arr[5]` [2]']);
 

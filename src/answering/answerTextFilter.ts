@@ -20,12 +20,13 @@ const SENTINEL_PATTERN = new RegExp(`(?<![A-Za-z0-9_])[${DECORATION}]*(${SENTINE
 const LINE_END_PATTERN = /^[ \t]*(\r?\n|$)/;
 // the text before a sentinel ends with something that is not part of an English word: a sentence end, a citation, Hebrew text
 const AFTER_SENTENCE_PATTERN = /(^|[^A-Za-z0-9_])$/;
-const CITATION_START_PATTERN = /\[\d/;
+const CITATION_START_PATTERN = /[[【]\d/;
 const LONGEST_SENTINEL = Math.max(...SENTINELS.map((sentinel) => sentinel.length));
-// "[3]" or "[1, 2]"
-const CITATION_PATTERN = /\[(\d+(?:\s*,\s*\d+)*)\]/g;
-// an unclosed "[" this close to the end may still become a citation
+// "[3]" or "[1, 2]"; also "【3】" and "【3†L4-L9】", which some models (gpt-oss) write instead and clients don't read
+const CITATION_PATTERN = /\[(\d+(?:\s*,\s*\d+)*)\]|【(\d+(?:\s*,\s*\d+)*)(?:†[^】\n]{0,40})?】/g;
+// an unclosed "[" or "【" this close to the end may still become a citation
 const MAX_PENDING_BRACKET = 16;
+const MAX_PENDING_LENTICULAR = 48;
 // in a list that mixes known and unknown ids, unknown ids up to this far above the highest source id are taken as made-up citations
 const UNKNOWN_ID_MARGIN = 5;
 const CODE_MARKER = /```|`/g;
@@ -35,7 +36,7 @@ const CODE_MARKER = /```|`/g;
  * - a sentinel (NOT_COVERED, REFUSED, HANDOFF, possibly decorated) that opens the answer decides its `verdict`, and nothing the model
  *   writes after it is shown: the server replaces the whole answer with a fixed message. NOT_COVERED is also removed when it follows a
  *   real answer, which stays; REFUSED and HANDOFF are only sentinels at the start, so an answer may contain the word;
- * - citations to unknown source numbers are dropped, `[1, 2]` becomes `[1][2]`, a citation repeated right after itself (`[1][1]`)
+ * - `【n】` and `【n†…】` citations become `[n]`, citations to unknown source numbers are dropped, `[1, 2]` becomes `[1][2]`, a citation repeated right after itself (`[1][1]`)
  *   is collapsed, and the cited ids are recorded in order of first citation;
  * - a list with an unknown id is left as is when it looks like data (`[34, 31]`, `[2, 99]`), and loses its unknown ids otherwise
  *   (`[2, 9]` with 3 sources becomes `[2]`); code spans and fenced code are left untouched.
@@ -202,7 +203,7 @@ class AnswerTextFilter {
     for (const match of text.matchAll(CITATION_PATTERN)) {
       output += this.plain(text.slice(last, match.index));
       last = match.index + match[0].length;
-      const ids = this.citedIdsOf(match[1] as string);
+      const ids = this.citedIdsOf((match[1] ?? match[2]) as string);
       if (ids === undefined) {
         output += this.plain(match[0]);
         continue;
@@ -253,6 +254,10 @@ function safeCut(text: string, nothingShown: boolean): number {
   const bracket = text.lastIndexOf('[');
   if (bracket >= 0 && !text.includes(']', bracket) && text.length - bracket <= MAX_PENDING_BRACKET) {
     cut = bracket;
+  }
+  const lenticular = text.lastIndexOf('【');
+  if (lenticular >= 0 && !text.includes('】', lenticular) && text.length - lenticular <= MAX_PENDING_LENTICULAR) {
+    cut = Math.min(cut, lenticular);
   }
 
   // the longest sentinel with decoration on both sides; whitespace after it is held with it
