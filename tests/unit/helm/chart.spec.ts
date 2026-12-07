@@ -121,7 +121,7 @@ describe.skipIf(!HELM_AVAILABLE)('helm chart', () => {
       const deployment = deploymentOf(rendered);
 
       expect(deployment).toMatch(/name: DB_USER\n\s+valueFrom:\n\s+secretKeyRef:\n\s+name: "azimuth-ai-db"/);
-      expect(deployment).toContain('image: registry.example.test/app/azimuth-ai:v0.1.0');
+      expect(deployment).toContain('image: registry.example.test/infra/azimuth-ai:v0.1.0');
       expect(deployment).toContain('- name: "registry-pull"');
     });
 
@@ -248,7 +248,7 @@ describe.skipIf(!HELM_AVAILABLE)('helm chart', () => {
       expect(env).toMatchObject({ LLM_BASE_URL: 'http://127.0.0.1:8090/v1', LLM_MODEL: 'fake-model' });
       expect(env.LLM_FALLBACK_MODELS).toBeUndefined();
       expect(deployment).toContain('- name: fake-llm');
-      expect(deployment.match(/image: registry\.example\.test\/app\/azimuth-ai:v0\.1\.0/g)).toHaveLength(2);
+      expect(deployment.match(/image: registry\.example\.test\/infra\/azimuth-ai:v0\.1\.0/g)).toHaveLength(2);
       expect(deployment).toContain('"scripts/fake-llm/server.mts"');
       expect(deployment).toMatch(/name: HOST\n\s+value: "127\.0\.0\.1"/);
       expect(deployment).toContain('azimuth-ai.mapcolonies.io/demo-only');

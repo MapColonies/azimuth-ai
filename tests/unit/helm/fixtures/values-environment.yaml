@@ -8,7 +8,7 @@ mclabels:
   environment: development
 
 image:
-  repository: app/azimuth-ai
+  repository: infra/azimuth-ai
 
 route:
   enabled: true

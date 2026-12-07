@@ -10,7 +10,7 @@ permissions:
   packages: write
 
 env:
-  DOMAIN: app
+  DOMAIN: infra
 
 jobs:
   push-docker-image:
