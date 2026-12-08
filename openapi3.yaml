@@ -118,7 +118,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/chatError'
         503:
-          description: The documentation corpus is not ingested yet (code `not_ready`)
+          description: The documentation corpus is not ingested yet, or is being indexed again with another embedding model (code `not_ready`)
           content:
             application/json:
               schema:

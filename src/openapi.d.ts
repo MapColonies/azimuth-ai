@@ -283,7 +283,7 @@ export interface operations {
           'application/json': components['schemas']['chatError'];
         };
       };
-      /** @description The documentation corpus is not ingested yet (code `not_ready`) */
+      /** @description The documentation corpus is not ingested yet, or is being indexed again with another embedding model (code `not_ready`) */
       503: {
         headers: {
           [name: string]: unknown;

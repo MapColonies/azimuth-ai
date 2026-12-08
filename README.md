@@ -115,7 +115,7 @@ At startup (in the background, after the migrations) and then every `corpus.poll
 2. writes one chunk per OpenAPI operation (method, path, parameters, request body and response schemas, condensed) plus an overview chunk per spec, kind `openapi`, cited at the spec's API reference page;
 3. embeds them locally and writes them as a `loading` ingestion, then flips it to `active` in one transaction and deletes the previous one (`migrations/0002_corpus.sql`).
 
-A Postgres advisory lock (per schema) keeps replicas from ingesting at the same time. The real corpus (65 pages, 5 specs) gives 755 chunks and takes about a minute on a laptop CPU.
+A Postgres advisory lock (per schema) keeps replicas from ingesting at the same time. A replica whose embedding model or dimensions differ from the active ingestion's (during a rollout that changes the model) answers 503 `not_ready` instead of searching vectors from another model; replicas on the old and new models re-ingest in turn until the rollout ends. The real corpus (65 pages, 5 specs) gives 755 chunks and takes about a minute on a laptop CPU.
 
 ## Worked examples
 

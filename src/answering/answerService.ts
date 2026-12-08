@@ -141,6 +141,9 @@ class AnswerService {
     if (active === null) {
       throw new AnswerRequestError('not_ready', 'the documentation corpus is not ingested yet, try again in a minute');
     }
+    if (!this.retriever.matchesEmbedding(active)) {
+      throw new AnswerRequestError('not_ready', 'the documentation is being indexed again, try again in a minute');
+    }
 
     // a given id must be a live conversation (this also counts as its activity); otherwise the server issues one
     const { conversationId, history } = await this.openConversation(
@@ -264,7 +267,7 @@ class AnswerService {
     if (retrieval.chunks.length === 0) {
       // a new corpus version may have been activated, and the old one deleted, since getActive: search the new one
       const current = await this.corpus.getActive();
-      if (current !== null && current.id !== active.id) {
+      if (current !== null && current.id !== active.id && this.retriever.matchesEmbedding(current)) {
         active = current;
         retrieval = await this.retriever.retrieve(active.id, searchQuery);
       }

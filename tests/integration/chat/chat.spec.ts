@@ -93,6 +93,23 @@ describe('chat', function () {
       expect(response).toSatisfyApiSpec();
     });
 
+    it('should answer 503 not_ready, not 500 or wrong answers, on a replica whose embedding model differs from the ingestion', async function () {
+      // a rolling deploy that changes the model: the other replicas share the database the old model ingested
+      for (const embedder of [new HashingEmbedder('test/other-model', 32), new HashingEmbedder('test/other-model')]) {
+        const other = await buildEngine({
+          pool: schema.pool,
+          fetcher: new InMemoryCorpusFetcher(loadFixtureCorpus()),
+          embedder,
+          chatModel: llm.chatModel(),
+        });
+
+        const response = await postChat(other.app, { message: 'How do I find the bounding box of a raster layer in the catalog?' });
+
+        expect(response.status).toBe(httpStatusCodes.SERVICE_UNAVAILABLE);
+        expect(response.body).toEqual({ code: 'not_ready', message: expect.any(String) as string });
+      }
+    });
+
     it('should stream sources, text and done with citations on the configured portal URL', async function () {
       const completionsBefore = llm.stats.completions;
 

@@ -69,6 +69,7 @@ const noPastedRequests = { inspect: async (): Promise<undefined> => Promise.reso
 describe('AnswerService', () => {
   const getActive = vi.fn();
   const retrieve = vi.fn();
+  const matchesEmbedding = vi.fn();
   const insert = vi.fn();
   const create = vi.fn();
   const resume = vi.fn();
@@ -85,6 +86,7 @@ describe('AnswerService', () => {
 
   beforeEach(() => {
     getActive.mockReset().mockResolvedValue(ACTIVE);
+    matchesEmbedding.mockReset().mockReturnValue(true);
     retrieve.mockReset().mockResolvedValue(retrievalOf(0.9));
     insert.mockReset().mockResolvedValue(undefined);
     create.mockReset().mockResolvedValue(undefined);
@@ -113,7 +115,7 @@ describe('AnswerService', () => {
       metrics,
       { getActive } as unknown as CorpusRepository,
       { insert } as unknown as QaLogRepository,
-      { retrieve } as unknown as HybridRetriever,
+      { retrieve, matchesEmbedding } as unknown as HybridRetriever,
       conversations,
       new QueryRewriter(rewriteModel),
       noPastedRequests,
@@ -169,6 +171,15 @@ describe('AnswerService', () => {
     const stream = service.answer({ message: 'q' });
 
     await expect(stream.next()).rejects.toThrow(AnswerRequestError);
+    expect(retrieve).not.toHaveBeenCalled();
+  });
+
+  it('should throw not_ready before any event when the active ingestion is from another embedding model', async () => {
+    matchesEmbedding.mockReturnValue(false);
+    const service = serviceWith(scriptedModel([]));
+
+    await expect(service.answer({ message: 'q' }).next()).rejects.toMatchObject({ code: 'not_ready' });
+    expect(matchesEmbedding).toHaveBeenCalledWith(ACTIVE);
     expect(retrieve).not.toHaveBeenCalled();
   });
 
@@ -351,7 +362,7 @@ describe('AnswerService', () => {
         metrics,
         { getActive } as unknown as CorpusRepository,
         { insert } as unknown as QaLogRepository,
-        { retrieve } as unknown as HybridRetriever,
+        { retrieve, matchesEmbedding } as unknown as HybridRetriever,
         conversations,
         new QueryRewriter(scriptedModel(['rewritten'])),
         noPastedRequests,
@@ -531,7 +542,7 @@ describe('AnswerService', () => {
         metrics,
         { getActive } as unknown as CorpusRepository,
         { insert } as unknown as QaLogRepository,
-        { retrieve } as unknown as HybridRetriever,
+        { retrieve, matchesEmbedding } as unknown as HybridRetriever,
         conversations,
         new QueryRewriter(scriptedModel([])),
         noPastedRequests,
@@ -557,7 +568,7 @@ describe('AnswerService', () => {
       metrics,
       { getActive } as unknown as CorpusRepository,
       { insert } as unknown as QaLogRepository,
-      { retrieve } as unknown as HybridRetriever,
+      { retrieve, matchesEmbedding } as unknown as HybridRetriever,
       conversations,
       new QueryRewriter(scriptedModel([])),
       noPastedRequests,
@@ -686,7 +697,7 @@ describe('AnswerService', () => {
         metrics,
         { getActive } as unknown as CorpusRepository,
         { insert } as unknown as QaLogRepository,
-        { retrieve } as unknown as HybridRetriever,
+        { retrieve, matchesEmbedding } as unknown as HybridRetriever,
         conversations,
         new QueryRewriter(scriptedModel(['heights'])),
         noPastedRequests,

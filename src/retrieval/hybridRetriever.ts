@@ -2,6 +2,7 @@ import { inject, injectable } from 'tsyringe';
 import { SERVICES } from '@common/constants';
 import type { ConfigType } from '@common/config';
 import type { Embedder } from '@src/embeddings/embedder';
+import type { ActiveIngestion } from '@src/corpus/corpusRepository';
 import { applyPathWeights, reciprocalRankFusion, type PathWeight } from './fusion';
 import type { KeywordIndex, ScoredChunk, VectorIndex } from './indexes';
 import { groupIntoSources, type SourceWithPassages } from './sources';
@@ -38,6 +39,14 @@ export class HybridRetriever {
     @inject(SERVICES.VECTOR_INDEX) private readonly vectorIndex: VectorIndex,
     @inject(SERVICES.KEYWORD_INDEX) private readonly keywordIndex: KeywordIndex
   ) {}
+
+  /**
+   * Whether this replica can search the vectors of an ingestion: they must come from its own embedding model. During a rollout that
+   * changes the model, a replica on the other model would get a pgvector error (other dimensions) or meaningless similarities.
+   */
+  public matchesEmbedding(ingestion: Pick<ActiveIngestion, 'embeddingModel' | 'embeddingDimensions'>): boolean {
+    return ingestion.embeddingModel === this.embedder.modelId && ingestion.embeddingDimensions === this.embedder.dimensions;
+  }
 
   /** Searches the chunks of the ingestion `ingestionId` (the active one, read once by the caller so both searches see the same corpus). */
   public async retrieve(ingestionId: number, query: string, overrides: RetrievalOverrides = {}): Promise<RetrievalResult> {
