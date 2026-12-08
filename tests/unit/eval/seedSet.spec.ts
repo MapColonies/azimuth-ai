@@ -88,6 +88,14 @@ describe('seed set', () => {
     expect(message).not.toContain('{not json');
   });
 
+  it('should report a line that is JSON but not an object instead of failing on it', () => {
+    const text = [JSON.stringify(VALID), 'null', '[]', '42'].join('\n');
+
+    expect(() => parseSeedSet(text)).toThrow(
+      new SeedSetError('the Seed set is invalid:\n  line 2: not a JSON object\n  line 3: not a JSON object\n  line 4: not a JSON object')
+    );
+  });
+
   it('should reject an empty Seed set', () => {
     expect(() => parseSeedSet('\n\n')).toThrow('no items');
   });

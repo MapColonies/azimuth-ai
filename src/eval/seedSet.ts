@@ -67,6 +67,10 @@ function normalizePagePath(input: string, portalUrl?: string): string {
   return value;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
 }
@@ -89,14 +93,14 @@ function parseSeedSet(text: string, options: ParseSeedSetOptions = {}): SeedItem
       return;
     }
     const where = `line ${index + 1}`;
-    let raw: Record<string, unknown>;
+    let raw: unknown;
     try {
-      raw = JSON.parse(line) as Record<string, unknown>;
+      raw = JSON.parse(line);
     } catch {
       problems.push(`${where}: not valid JSON`);
       return;
     }
-    if (typeof raw !== 'object' || Array.isArray(raw)) {
+    if (!isRecord(raw)) {
       problems.push(`${where}: not a JSON object`);
       return;
     }
