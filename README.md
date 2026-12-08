@@ -92,6 +92,7 @@ Keys of `services` and their environment variables:
 | `limits.maxQuestionChars` | `LIMITS_MAX_QUESTION_CHARS` | `4000` | longer questions get 413 `question_too_long` |
 | `limits.maxConcurrentRequests` / `concurrencyRetryAfterSeconds` | `LIMITS_MAX_CONCURRENT_REQUESTS` / `LIMITS_CONCURRENCY_RETRY_AFTER_SECONDS` | `8` / `5` | questions answered at once per process, more get 429 `rate_limited` |
 | `limits.dailyTokenBudget` | `LIMITS_DAILY_TOKEN_BUDGET` | `200000` | prompt + completion tokens per UTC day, shared by every replica and adapter |
+| `limits.dailyRequestCap` | `LIMITS_DAILY_REQUEST_CAP` | `0` (no cap) | LLM calls per UTC day, shared by every replica and adapter, for a provider that limits requests a day |
 | `a2a.enabled` | `A2A_ENABLED` | `false` | serve the Agent Card and the A2A JSON-RPC endpoint, see [A2A endpoint](#a2a-endpoint-for-an-orchestrator-mapco-12505); `config/development.json` turns it on |
 | `a2a.publicUrl` | `A2A_PUBLIC_URL` | `http://localhost:8080/a2a` | the JSON-RPC URL the Agent Card advertises: the engine Route + `/a2a`. The Helm chart requires it when `a2a.enabled` is true (the default is unreachable from an Orchestrator) |
 | `a2a.apiKeyHeader` / `apiKeys` | `A2A_API_KEY_HEADER` / `A2A_API_KEYS` (JSON array) | `x-api-key` / `[]` | the keys must come from a Secret, at least 16 characters each; more than one allows a rotation; none refuses every call |
@@ -244,7 +245,7 @@ The widget is anonymous and on the internet (MAPCO-12499). Every limit answers b
 | per client IP (`limits.ipRateLimit`) | `src/limits/ipRateLimitMiddleware.ts`, on `/v1/chat` right after CORS and before body parsing; preflights are not counted | 429 `rate_limited`, `Retry-After` = rest of the window |
 | question size (`limits.maxQuestionChars`) | `AnswerGuard` (UTF-16 code units of the raw message); a body over `server.request.payload.limit` gets the same code from the JSON parser | 413 `question_too_long` |
 | concurrency (`limits.maxConcurrentRequests`) | `AnswerGuard`, in process; the slot is held until the stream ends or the client leaves | 429 `rate_limited`, `Retry-After` = `concurrencyRetryAfterSeconds` |
-| daily token budget (`limits.dailyTokenBudget`) | `AnswerGuard` -> `BudgetService` | 429 `budget_exhausted`, `Retry-After` = seconds to the next UTC midnight |
+| daily token budget (`limits.dailyTokenBudget`) and request cap (`limits.dailyRequestCap`, the `calls` counter) | `AnswerGuard` -> `BudgetService` | 429 `budget_exhausted`, `Retry-After` = seconds to the next UTC midnight |
 
 The size, concurrency and budget checks live in `AnswerGuard`, which `AnswerService.answer` calls first, so every adapter (the widget and A2A) gets them. Only the per IP limit is HTTP specific (and widget only).
 

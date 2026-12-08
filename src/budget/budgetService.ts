@@ -29,6 +29,11 @@ interface BudgetStatus {
   used: number;
   limit: number;
   remaining: number;
+  /** LLM calls counted so far today. */
+  calls: number;
+  /** 0 when there is no request cap. */
+  requestCap: number;
+  /** The token budget or the request cap is used up. */
   exhausted: boolean;
   /** The next UTC midnight, when the budget starts again. */
   resetsAt: Date;
@@ -45,7 +50,8 @@ function nextUtcMidnight(date: Date): Date {
 }
 
 /**
- * The one daily token budget (prompt + completion of every LLM call, rewrite included), kept in Postgres (`llm_budget_usage`, one
+ * The one daily token budget (prompt + completion of every LLM call, rewrite included) and the optional daily request cap (LLM
+ * calls), kept in Postgres (`llm_budget_usage`, one
  * row per UTC day) so every replica and every adapter draws on the same counter.
  *
  * Policy: the budget is checked once, before a question is answered (`assertAvailable`). It is not a hard cap: a request already
@@ -56,6 +62,7 @@ function nextUtcMidnight(date: Date): Date {
 @injectable()
 class BudgetService implements UsageRecorder {
   private readonly limit: number;
+  private readonly requestCap: number;
 
   public constructor(
     @inject(SERVICES.CONFIG) config: ConfigType,
@@ -65,6 +72,7 @@ class BudgetService implements UsageRecorder {
     @inject(LIMITS_SERVICES.CLOCK) private readonly clock: Clock
   ) {
     this.limit = config.get('services.limits.dailyTokenBudget');
+    this.requestCap = config.get('services.limits.dailyRequestCap');
     this.registerMetrics(registry);
   }
 
@@ -72,18 +80,21 @@ class BudgetService implements UsageRecorder {
   public async getStatus(): Promise<BudgetStatus> {
     const now = this.clock.now();
     const day = utcDay(now);
-    const { rows } = await this.pool.query<{ used: string }>(
-      'SELECT (prompt_tokens + completion_tokens)::text AS used FROM llm_budget_usage WHERE day = $1::date',
+    const { rows } = await this.pool.query<{ used: string; calls: string }>(
+      'SELECT (prompt_tokens + completion_tokens)::text AS used, calls::text AS calls FROM llm_budget_usage WHERE day = $1::date',
       [day]
     );
     const used = Number(rows[0]?.used ?? 0);
+    const calls = Number(rows[0]?.calls ?? 0);
     const resetsAt = nextUtcMidnight(now);
     return {
       day,
       used,
       limit: this.limit,
       remaining: Math.max(0, this.limit - used),
-      exhausted: used >= this.limit,
+      calls,
+      requestCap: this.requestCap,
+      exhausted: used >= this.limit || (this.requestCap > 0 && calls >= this.requestCap),
       resetsAt,
       retryAfterSeconds: Math.max(1, Math.ceil((resetsAt.getTime() - now.getTime()) / MS_PER_SECOND)),
     };

@@ -113,7 +113,8 @@
       "maxQuestionChars": 4000,
       "maxConcurrentRequests": 8,
       "concurrencyRetryAfterSeconds": 5,
-      "dailyTokenBudget": 200000
+      "dailyTokenBudget": 200000,
+      "dailyRequestCap": 0
     },
     "a2a": {
       "enabled": false,

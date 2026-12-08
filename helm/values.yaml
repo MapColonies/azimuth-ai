@@ -165,6 +165,7 @@ limits:
   maxConcurrentRequests: ''  # default 8 per replica
   concurrencyRetryAfterSeconds: ''  # default 5, the Retry-After of a 429 for the concurrency limit
   dailyTokenBudget: ''  # default 200000 prompt + completion tokens per UTC day, shared by all replicas
+  dailyRequestCap: ''  # default 0 (no cap): LLM calls per UTC day, shared by all replicas
 # the grading log of answers (MAPCO-12495)
 qaLog:
   retentionDays: ''  # default 30

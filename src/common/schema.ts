@@ -526,8 +526,24 @@ const servicesSchema = {
             'Prompt plus completion tokens of all LLM calls (answers and rewrites, every adapter, every replica) per UTC day. Once it is used up new questions get 429 budget_exhausted until the next UTC midnight; an answer already streaming is finished',
           'x-env-value': 'LIMITS_DAILY_TOKEN_BUDGET',
         },
+        dailyRequestCap: {
+          type: 'integer',
+          minimum: 0,
+          default: 0,
+          description:
+            'LLM calls (every adapter, every replica) per UTC day, for a provider that limits requests a day; 0 means no cap. Once reached, new questions get 429 budget_exhausted until the next UTC midnight',
+          'x-env-value': 'LIMITS_DAILY_REQUEST_CAP',
+        },
       },
-      required: ['trustedProxyHops', 'ipRateLimit', 'maxQuestionChars', 'maxConcurrentRequests', 'concurrencyRetryAfterSeconds', 'dailyTokenBudget'],
+      required: [
+        'trustedProxyHops',
+        'ipRateLimit',
+        'maxQuestionChars',
+        'maxConcurrentRequests',
+        'concurrencyRetryAfterSeconds',
+        'dailyTokenBudget',
+        'dailyRequestCap',
+      ],
       unevaluatedProperties: false,
     },
     a2a: {

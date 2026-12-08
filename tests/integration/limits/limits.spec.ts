@@ -316,6 +316,22 @@ describe('limits and budget', function () {
       expect((await a.container.resolve(BudgetService).getStatus()).used).toBe(used);
     });
 
+    it('should answer 429 budget_exhausted once the daily request cap is reached, with tokens to spare', async function () {
+      const clock = movableClock('2026-07-14T10:00:00Z');
+      const { app, container } = await engine({ 'services.limits.dailyTokenBudget': 1_000_000, 'services.limits.dailyRequestCap': 1 }, { clock });
+
+      const first = await post(app, { message: QUESTION });
+      const second = await post(app, { message: QUESTION });
+      const status = await container.resolve(BudgetService).getStatus();
+
+      expect(first.status).toBe(httpStatusCodes.OK);
+      expect(status).toMatchObject({ calls: 1, requestCap: 1, exhausted: true });
+      expect(status.remaining).toBeGreaterThan(0);
+      expect(second.status).toBe(httpStatusCodes.TOO_MANY_REQUESTS);
+      expect(second.body).toEqual({ code: 'budget_exhausted', message: expect.any(String) as string });
+      expect(second.headers['retry-after']).toBe(String(14 * 3600));
+    });
+
     it('should start a new budget at the next UTC midnight', async function () {
       const clock = movableClock('2026-06-20T23:59:59Z');
       const { app, container } = await engine({ 'services.limits.dailyTokenBudget': 100 }, { clock });
