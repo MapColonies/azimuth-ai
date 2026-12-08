@@ -22,6 +22,20 @@ jobs:
     steps:
       - name: Check out TS Project Git repository
         uses: actions/checkout@v7
+        with:
+          # the migrations check diffs against the PR base
+          fetch-depth: 0
+
+      - name: Refuse edits to existing migrations
+        # applied migrations are not checksummed: a change must be a new migration
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --diff-filter=MDR --name-only "origin/$BASE_REF...HEAD" -- migrations/)
+          if [ -n "$changed" ]; then
+            echo "::error::existing migrations were modified, deleted or renamed, add a new migration instead: $changed"
+            exit 1
+          fi
 
       - name: Init Nodejs
         uses: MapColonies/shared-workflows/actions/init-npm@init-npm-v1
