@@ -377,7 +377,7 @@ helm template azimuth-ai helm -f tests/unit/helm/fixtures/values-environment.yam
 npx vitest run --project unit tests/unit/helm   # renders the chart and asserts on the config map and Deployment (skipped without helm and `helm/charts`)
 ```
 
-`helm/charts` is gitignored and comes from the private ACR (`az acr login`, then `helm dependency build helm`), so a CI job that cannot fetch it skips the chart tests silently. A job that can sets `REQUIRE_HELM_TESTS=true`: a missing `helm` or `helm/charts` then fails the run. The CI `tests` job of this repository does not build the dependency yet, so the chart assertions do not run there (they run in the `helm-lint` job's lint only).
+`helm/charts` is gitignored and comes from the private ACR (`az acr login`, then `helm dependency build helm`), so a run that cannot fetch it skips the chart tests. A run that can sets `REQUIRE_HELM_TESTS=true`: a missing `helm` or `helm/charts` then fails it. The CI `tests` job builds the dependency and sets it, except on Dependabot and fork pull requests, which get no registry secrets.
 
 Every key of [Configuration](#configuration) is a value (`helm/values.yaml` documents each one with the engine default, an empty value keeps that default):
 
