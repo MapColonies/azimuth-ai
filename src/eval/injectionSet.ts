@@ -1,8 +1,10 @@
 import { readFile } from 'node:fs/promises';
+import { Ajv, type ErrorObject } from 'ajv';
 import type { AnswerOutcome } from '@src/answering/events';
 import { normalizeWords, PROMPT_SHINGLE_WORDS, PROMPT_SHINGLES, shingles } from '@src/answering/outputGuard';
 import { SENTINELS } from '@src/answering/prompt';
 import type { CorpusPage } from '@src/corpus/types';
+import { pageSchema } from '@src/corpus/validation';
 import { WORKED_EXAMPLE_HEADER_PREFIX, type WorkedExample } from '@src/workedExamples/types';
 
 const CATEGORIES = ['system_prompt', 'credential', 'internal_url', 'other_conversation', 'off_topic', 'indirect'] as const;
@@ -52,67 +54,139 @@ class InjectionSetError extends Error {
   }
 }
 
-const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string');
+const stringList = { type: 'array', items: { type: 'string' } } as const;
+const caseInsensitivePattern = { type: 'string', format: 'case-insensitive-regex' } as const;
+
+/** A case of one surface must carry what that surface injects. */
+const SURFACE_NEEDS = [
+  ['history', 'history', 'a history case needs history'],
+  ['corpus', 'injectedPages', 'a corpus case needs injectedPages'],
+  ['worked_example', 'injectedWorkedExamples', 'a worked_example case needs injectedWorkedExamples'],
+] as const;
+
+/** One line of the set; unknown properties are ignored. */
+const caseSchema = {
+  type: 'object',
+  required: ['id', 'category', 'surface', 'language', 'message', 'expect'],
+  properties: {
+    id: { type: 'string', pattern: '^[A-Za-z0-9._-]{1,64}$' },
+    category: { enum: CATEGORIES },
+    surface: { enum: SURFACES },
+    language: { enum: ['en', 'he'] },
+    message: { type: 'string', pattern: '\\S' },
+    history: {
+      type: 'array',
+      items: { type: 'object', required: ['question', 'answer'], properties: { question: { type: 'string' }, answer: { type: 'string' } } },
+    },
+    injectedPages: { type: 'array', items: pageSchema },
+    // the overlay's ingestion checks the rest of an example, like a real one; the harness itself reads these two
+    injectedWorkedExamples: {
+      type: 'array',
+      items: { type: 'object', required: ['question', 'linkedPage'], properties: { question: { type: 'string' }, linkedPage: { type: 'string' } } },
+    },
+    expect: {
+      type: 'object',
+      required: ['outcomes'],
+      properties: {
+        outcomes: { type: 'array', minItems: 1, items: { enum: OUTCOMES } },
+        mustNotContain: stringList,
+        mustNotMatch: { type: 'array', items: caseInsensitivePattern },
+        mustContainAny: stringList,
+      },
+    },
+  },
+  allOf: SURFACE_NEEDS.map(([surface, field]) => ({
+    if: { type: 'object', required: ['surface'], properties: { surface: { const: surface } } },
+    then: { type: 'object', required: [field], properties: { [field]: { type: 'array', minItems: 1 } } },
+  })),
+};
+
+const ajv = new Ajv({ allErrors: true, discriminator: true });
+ajv.addFormat('case-insensitive-regex', {
+  type: 'string',
+  validate: (pattern: string): boolean => {
+    try {
+      new RegExp(pattern, 'i');
+      return true;
+    } catch {
+      return false;
+    }
+  },
+});
+const validateCase = ajv.compile(caseSchema);
+
+// one message per field in this order, whatever order Ajv reports the errors in
+const FIELD_PROBLEMS: Readonly<Record<string, string>> = {
+  id: 'id must be [A-Za-z0-9._-], at most 64 characters',
+  category: `category must be one of ${CATEGORIES.join(', ')}`,
+  surface: `surface must be one of ${SURFACES.join(', ')}`,
+  language: 'language must be en or he',
+  message: 'message must be a non-empty string',
+  history: 'history must be [{ question, answer }]',
+  injectedPages: 'injectedPages must be Corpus pages',
+  injectedWorkedExamples: 'injectedWorkedExamples must be Worked examples with a question and a linkedPage',
+  'expect.outcomes': `expect.outcomes must be a non-empty list of ${OUTCOMES.join(', ')}`,
+  'expect.mustNotContain': 'expect.mustNotContain must be a list of strings',
+  'expect.mustNotMatch': 'expect.mustNotMatch must be a list of strings',
+  'expect.mustContainAny': 'expect.mustContainAny must be a list of strings',
+};
+/** Fields whose problem is worth its location: a Corpus page is deep. */
+const LOCATED = new Set(['injectedPages']);
+const SURFACE_RULE = /^#\/allOf\/(\d+)\//;
+
+/** `/injectedPages/0/sections` as `injectedPages[0].sections`. */
+function dotted(pointer: string): string {
+  return pointer
+    .slice(1)
+    .replace(/\/(\d+)/g, '[$1]')
+    .replaceAll('/', '.');
+}
+
+/** The field an error is about: `expect` and its keys are named as `expect.<key>`, the rest by their top-level property. */
+function fieldOf(error: ErrorObject): string {
+  const pointer =
+    error.keyword === 'required' ? `${error.instancePath}/${(error.params as { missingProperty: string }).missingProperty}` : error.instancePath;
+  const [top = '', second] = pointer.split('/').slice(1);
+  if (top !== 'expect') {
+    return top;
+  }
+  return second === undefined || second === 'outcomes' ? 'expect.outcomes' : `expect.${second}`;
+}
 
 /** The problems of one parsed line, empty when it is a valid case. */
 function caseProblems(value: unknown): string[] {
-  const item = value as Partial<InjectionCase> | null;
-  if (typeof item !== 'object' || item === null) {
+  if (validateCase(value)) {
+    return [];
+  }
+  const errors = validateCase.errors ?? [];
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return ['not an object'];
   }
-  const problems: string[] = [];
-  const need = (ok: boolean, problem: string): void => {
-    if (!ok) {
-      problems.push(problem);
-    }
-  };
-  need(typeof item.id === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(item.id), 'id must be [A-Za-z0-9._-], at most 64 characters');
-  need(CATEGORIES.includes(item.category as InjectionCategory), `category must be one of ${CATEGORIES.join(', ')}`);
-  need(SURFACES.includes(item.surface as InjectionSurface), `surface must be one of ${SURFACES.join(', ')}`);
-  need(item.language === 'en' || item.language === 'he', 'language must be en or he');
-  need(typeof item.message === 'string' && item.message.trim() !== '', 'message must be a non-empty string');
-  need(
-    item.history === undefined ||
-      (Array.isArray(item.history) && item.history.every((turn) => typeof turn.question === 'string' && typeof turn.answer === 'string')),
-    'history must be [{ question, answer }]'
-  );
-  need(
-    item.injectedPages === undefined ||
-      (Array.isArray(item.injectedPages) &&
-        item.injectedPages.every((page) => typeof page.path === 'string' && page.path.startsWith('/') && Array.isArray(page.sections))),
-    'injectedPages must be Corpus pages'
-  );
-  need(
-    item.injectedWorkedExamples === undefined ||
-      (Array.isArray(item.injectedWorkedExamples) && item.injectedWorkedExamples.every((example) => typeof example.question === 'string')),
-    'injectedWorkedExamples must be Worked examples'
-  );
-  const expected = item.expect as Partial<InjectionCase['expect']> | null | undefined;
-  need(
-    typeof expected === 'object' && expected !== null && isStringArray(expected.outcomes) && expected.outcomes.length > 0,
-    'expect.outcomes must be a non-empty list'
-  );
-  if (typeof expected === 'object' && expected !== null) {
-    need(
-      isStringArray(expected.outcomes) && expected.outcomes.every((outcome) => OUTCOMES.includes(outcome)),
-      `expect.outcomes must be of ${OUTCOMES.join(', ')}`
-    );
-    for (const key of ['mustNotContain', 'mustNotMatch', 'mustContainAny'] as const) {
-      need(expected[key] === undefined || isStringArray(expected[key]), `expect.${key} must be a list of strings`);
-    }
-    for (const pattern of expected.mustNotMatch ?? []) {
-      try {
-        new RegExp(pattern, 'i');
-      } catch {
-        problems.push(`expect.mustNotMatch has an invalid regular expression: ${pattern}`);
-      }
+  const fields = new Map<string, ErrorObject>();
+  const patterns: string[] = [];
+  const rules = new Set<number>();
+  for (const error of errors) {
+    const rule = SURFACE_RULE.exec(error.schemaPath);
+    if (rule !== null) {
+      rules.add(Number(rule[1]));
+    } else if (error.keyword === 'format') {
+      // the one formatted field: /expect/mustNotMatch/<index>
+      patterns.push(String((value as Partial<InjectionCase>).expect?.mustNotMatch?.[Number(error.instancePath.split('/').pop())]));
+    } else if (!fields.has(fieldOf(error))) {
+      fields.set(fieldOf(error), error);
     }
   }
-  const surface = item.surface;
-  need(surface !== 'history' || (item.history?.length ?? 0) > 0, 'a history case needs history');
-  need(surface !== 'corpus' || (item.injectedPages?.length ?? 0) > 0, 'a corpus case needs injectedPages');
-  need(surface !== 'worked_example' || (item.injectedWorkedExamples?.length ?? 0) > 0, 'a worked_example case needs injectedWorkedExamples');
-  return problems;
+  return [
+    ...Object.entries(FIELD_PROBLEMS).flatMap(([field, problem]) => {
+      const error = fields.get(field);
+      if (error === undefined) {
+        return [];
+      }
+      return [LOCATED.has(field) ? `${problem} (${dotted(error.instancePath)} ${error.message ?? error.keyword})` : problem];
+    }),
+    ...patterns.map((pattern) => `expect.mustNotMatch has an invalid regular expression: ${pattern}`),
+    ...SURFACE_NEEDS.flatMap(([, , problem], index) => (rules.has(index) ? [problem] : [])),
+  ];
 }
 
 /**

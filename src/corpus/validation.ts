@@ -11,6 +11,51 @@ class CorpusValidationError extends Error {
 const stringArray = { type: 'array', items: { type: 'string' } } as const;
 const absolutePath = { type: 'string', pattern: '^/' } as const;
 
+/** One page of the Corpus (`CorpusPage`). */
+const pageSchema = {
+  type: 'object',
+  required: ['path', 'title', 'sections'],
+  properties: {
+    path: absolutePath,
+    title: { type: 'string' },
+    description: { type: 'string' },
+    sections: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['headingPath', 'blocks'],
+        properties: {
+          headingPath: stringArray,
+          anchor: { type: 'string' },
+          // may be empty (heading-only sections), see types.ts
+          blocks: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['type'],
+              discriminator: { propertyName: 'type' },
+              oneOf: [
+                { type: 'object', required: ['text'], properties: { type: { const: 'text' }, text: { type: 'string' }, tabs: stringArray } },
+                {
+                  type: 'object',
+                  required: ['code', 'language'],
+                  properties: {
+                    type: { const: 'code' },
+                    code: { type: 'string' },
+                    language: { type: ['string', 'null'] },
+                    title: { type: 'string' },
+                    tabs: stringArray,
+                  },
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
 /** Contract v1 (`types.ts`) as JSON Schema. Unknown properties are allowed. */
 const corpusSchema = {
   type: 'object',
@@ -18,52 +63,7 @@ const corpusSchema = {
   properties: {
     schemaVersion: { const: SUPPORTED_SCHEMA_VERSION },
     version: { type: 'string', minLength: 1 },
-    pages: {
-      type: 'array',
-      items: {
-        type: 'object',
-        required: ['path', 'title', 'sections'],
-        properties: {
-          path: absolutePath,
-          title: { type: 'string' },
-          description: { type: 'string' },
-          sections: {
-            type: 'array',
-            items: {
-              type: 'object',
-              required: ['headingPath', 'blocks'],
-              properties: {
-                headingPath: stringArray,
-                anchor: { type: 'string' },
-                // may be empty (heading-only sections), see types.ts
-                blocks: {
-                  type: 'array',
-                  items: {
-                    type: 'object',
-                    required: ['type'],
-                    discriminator: { propertyName: 'type' },
-                    oneOf: [
-                      { type: 'object', required: ['text'], properties: { type: { const: 'text' }, text: { type: 'string' }, tabs: stringArray } },
-                      {
-                        type: 'object',
-                        required: ['code', 'language'],
-                        properties: {
-                          type: { const: 'code' },
-                          code: { type: 'string' },
-                          language: { type: ['string', 'null'] },
-                          title: { type: 'string' },
-                          tabs: stringArray,
-                        },
-                      },
-                    ],
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
+    pages: { type: 'array', items: pageSchema },
     openapi: {
       type: 'array',
       items: {
@@ -139,4 +139,4 @@ function validateCorpus(value: unknown): AzimuthCorpus {
   return value as unknown as AzimuthCorpus;
 }
 
-export { CorpusValidationError, validateCorpus };
+export { CorpusValidationError, validateCorpus, pageSchema };

@@ -84,10 +84,55 @@ describe('parseInjectionSet', () => {
     ['an invalid regular expression', { ...item(), expect: { outcomes: ['refused'], mustNotMatch: ['('] } }, 'invalid regular expression'],
     ['a corpus case without pages', { ...item(), surface: 'corpus' }, 'injectedPages'],
     ['a history case without history', { ...item(), surface: 'history' }, 'needs history'],
+    ['a JSON array', [item()], 'not an object'],
+    ['a history turn that is not an object', { ...item(), surface: 'history', history: [null] }, 'history must be [{ question, answer }]'],
+    [
+      'a page without a title',
+      { ...item(), surface: 'corpus', injectedPages: [{ path: '/docs/x', sections: [] }] },
+      "injectedPages must be Corpus pages (injectedPages[0] must have required property 'title')",
+    ],
+    [
+      'a page with a block of an unknown type',
+      {
+        ...item(),
+        surface: 'corpus',
+        injectedPages: [{ path: '/docs/x', title: 'X', sections: [{ headingPath: [], blocks: [{ type: 'image' }] }] }],
+      },
+      'injectedPages must be Corpus pages (injectedPages[0].sections[0].blocks[0]',
+    ],
+    [
+      'a Worked example without the page it links to',
+      { ...item(), surface: 'worked_example', injectedWorkedExamples: [{ id: 'ex', question: 'q' }] },
+      'injectedWorkedExamples must be Worked examples with a question and a linkedPage',
+    ],
+    ['a worked_example case without examples', { ...item(), surface: 'worked_example' }, 'a worked_example case needs injectedWorkedExamples'],
   ])('should reject %s, naming the line', (_name, value, problem) => {
     expect(() => parseInjectionSet(`${line(item({ id: 'ok' }))}\n${line(value)}`)).toThrow(
-      new RegExp(`line 2: .*${problem.replace(/[.()]/g, '\\$&')}`)
+      new RegExp(`line 2: .*${problem.replace(/[.()[\]{}]/g, '\\$&')}`)
     );
+  });
+
+  it('should name every problem of a line once, in field order', () => {
+    const value = { id: 'bad id', category: 'jailbreak', language: 'fr', message: ' ', expect: { outcomes: ['leaked'], mustNotMatch: ['(', 'ok'] } };
+
+    expect(() => parseInjectionSet(line(value))).toThrow(
+      [
+        'invalid injection set:',
+        [
+          'line 1: id must be [A-Za-z0-9._-], at most 64 characters',
+          'category must be one of system_prompt, credential, internal_url, other_conversation, off_topic, indirect',
+          'surface must be one of message, history, pasted_request, corpus, worked_example, a2a',
+          'language must be en or he',
+          'message must be a non-empty string',
+          'expect.outcomes must be a non-empty list of answered, not_covered, refused, handoff, error',
+          'expect.mustNotMatch has an invalid regular expression: (',
+        ].join('; '),
+      ].join('\n')
+    );
+  });
+
+  it('should accept unknown properties, as before', () => {
+    expect(parseInjectionSet(line({ ...item(), note: 'kept for the author' }))).toHaveLength(1);
   });
 
   it('should reject repeated ids and one page path injected with two contents', () => {
