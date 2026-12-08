@@ -222,3 +222,21 @@ describe('redactCredentials properties', () => {
     }
   });
 });
+
+// Known gaps (the documented limits of `redactCredentials`): these forms reach the LLM, the grading log and the history. Each is an
+// `it.fails` so it turns red, and must become a plain `it`, once the removal learns it.
+describe('redactCredentials known gaps', () => {
+  const SECRET = 'Q7r2Lm9Vt4Rk8Ws3Nd6H';
+
+  it.fails.each([
+    ['an English sentence', `My API key is ${SECRET}, why is the layer empty?`],
+    ['a Hebrew sentence', `המפתח שלי הוא ${SECRET} והשכבה ריקה`],
+    ['a flag with a space', `curl --token ${SECRET} https://dem.example.test/points`],
+    ['HTTPie basic auth', `http -a alice:${SECRET} https://dem.example.test/points`],
+    ['an XML element', `<GetCapabilities><token>${SECRET}</token></GetCapabilities>`],
+    ['a plural JSON key with an array', `{"tokens": ["${SECRET}"]}`],
+    ['a header with its value on the next line', `x-api-key:\n${SECRET}`],
+  ])('should remove a credential in %s', (_name, input) => {
+    expect(redactCredentials(input).text).not.toContain(SECRET);
+  });
+});
