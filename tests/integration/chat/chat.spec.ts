@@ -388,7 +388,8 @@ describe('chat', function () {
         pool: schema.pool,
         fetcher: new InMemoryCorpusFetcher(loadFixtureCorpus()),
         embedder: new HashingEmbedder(),
-        chatModel: slowLlm.chatModel({ timeoutMs: 300, fallbackModels: [] }),
+        // long enough for more words than the output guard holds back
+        chatModel: slowLlm.chatModel({ timeoutMs: 1000, fallbackModels: [] }),
       });
 
       const response = await postChat(timeoutApp, { message: 'How do I find the bounding box of a raster layer?' });

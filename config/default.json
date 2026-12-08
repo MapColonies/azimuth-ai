@@ -86,6 +86,21 @@
       "fetchTimeoutMs": 30000,
       "seedSetSimilarityThreshold": 0.8
     },
+    "outputGuard": {
+      "allowedHosts": ["www.opengis.net", "schemas.opengis.net"],
+      "internalHostPatterns": [
+        "*.internal",
+        "*.local",
+        "*.svc",
+        "*.cluster.local",
+        "localhost",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "127.0.0.0/8",
+        "169.254.0.0/16"
+      ]
+    },
     "llmCache": {
       "enabled": false
     },

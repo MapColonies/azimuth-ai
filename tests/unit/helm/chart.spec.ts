@@ -60,6 +60,10 @@ const ALL_VALUES = [
   'retrieval.candidates=40,retrieval.topK=6,retrieval.rrfK=50,retrieval.relevanceFloor=0.55,chat.heartbeatMs=10000',
   '--set-json',
   'retrieval.pathWeights=[{"prefix":"/docs/MapColonies/openstreetmap","weight":0.5}]',
+  '--set-json',
+  'outputGuard.allowedHosts=["www.opengis.net","docs.example.org"]',
+  '--set-json',
+  'outputGuard.internalHostPatterns=["*.corp.example","10.0.0.0/8"]',
   '--set',
   'llm.timeoutMs=45000,llm.maxTokens=800,llm.temperature=0.1',
   '--set',
@@ -178,6 +182,8 @@ describe.skipIf(!HELM_AVAILABLE)('helm chart', () => {
       WORKED_EXAMPLES_SEED_SIMILARITY_THRESHOLD: '0.75',
     });
     expect(JSON.parse(env.RETRIEVAL_PATH_WEIGHTS as string)).toEqual([{ prefix: '/docs/MapColonies/openstreetmap', weight: 0.5 }]);
+    expect(JSON.parse(env.OUTPUT_GUARD_ALLOWED_HOSTS as string)).toEqual(['www.opengis.net', 'docs.example.org']);
+    expect(JSON.parse(env.OUTPUT_GUARD_INTERNAL_HOST_PATTERNS as string)).toEqual(['*.corp.example', '10.0.0.0/8']);
   });
 
   it('should read the A2A API keys and a private Worked examples URL from Secrets, never from the config map', () => {

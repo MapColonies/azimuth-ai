@@ -18,6 +18,7 @@ import { AnswerRequestError, type AnswerEvent } from './events';
 import { handoffMessage, notCoveredMessage, refusedMessage } from './fixedReplies';
 import { isNonEnglish, replyLanguageOf } from './language';
 import type { InputSanitizer } from './inputSanitizer';
+import { createOutputGuardPolicy, OutputGuard, type OutputGuardCounts, type OutputGuardPolicy } from './outputGuard';
 import { explanationOf, formatRequestCheck, sourceIdOfRef, suggestedRequestOf, unsupportedLine, type SuggestedRequest } from './pastedRequest';
 import { PastedRequestService, type PastedRequest } from './pastedRequestService';
 import { buildAnswerMessages, PROMPT_VERSION } from './prompt';
@@ -79,6 +80,8 @@ interface AnswerLog {
   totalTokens?: number;
   answerChars?: number;
   citations?: number;
+  /** what the output guard changed in the answer: counts only */
+  outputGuard?: OutputGuardCounts;
   /** what the check of a pasted request found: counts, kinds and spec ids, never the request or what it quotes */
   requestCheck?: {
     status: CheckResult['status'];
@@ -101,6 +104,8 @@ interface AnswerLog {
  */
 @injectable()
 class AnswerService {
+  private readonly outputPolicy: OutputGuardPolicy;
+
   public constructor(
     @inject(SERVICES.LOGGER) private readonly logger: Logger,
     @inject(SERVICES.CONFIG) private readonly config: ConfigType,
@@ -114,7 +119,9 @@ class AnswerService {
     @inject(QueryRewriter) private readonly rewriter: QueryRewriter,
     @inject(PastedRequestService) private readonly pastedRequests: PastedRequestService,
     @inject(AnswerGuard) private readonly guard: AnswerGuard
-  ) {}
+  ) {
+    this.outputPolicy = createOutputGuardPolicy({ portalUrl: config.get('services.portal.url'), ...config.get('services.outputGuard') });
+  }
 
   /**
    * The limits (question size, daily budget, concurrency) are applied here, the one entry of every adapter, before anything else.
@@ -323,6 +330,9 @@ class AnswerService {
     yield { event: 'sources', data: { conversationId, messageId, sources } };
 
     const filter = new AnswerTextFilter(new Set(sources.map((source) => source.id)));
+    // chained after the filter, so the stream, the grading log, the history and A2A all get the guarded text
+    const outputGuard = new OutputGuard(this.outputPolicy, { question, sources: sourcesWithPassages });
+    log.outputGuard = outputGuard.counts;
     const llmStartedAt = performance.now();
     let answerChars = 0;
     try {
@@ -337,7 +347,7 @@ class AnswerService {
         } else if (event.type === 'usage') {
           this.recordUsage(log, 'answer', event);
         } else {
-          const delta = filter.push(event.text);
+          const delta = outputGuard.push(filter.push(event.text));
           answerChars += delta.length;
           if (delta !== '') {
             shown += delta;
@@ -366,14 +376,22 @@ class AnswerService {
       return;
     }
 
-    const rest = filter.end();
+    const rest = outputGuard.end(filter.end());
     answerChars += rest.length;
-    // problems the check found are explained even when the model gave no answer (a sentinel, or nothing): a hand-off still wins
-    const explainByServer = pasted?.onTopic === true && pasted.result.problems.length > 0 && filter.verdict !== 'handoff';
-    if (filter.verdict !== undefined && !explainByServer) {
+    // text held back by the guard was part of what the user reads, also before a sentinel that came after it
+    if (rest !== '') {
+      shown += rest;
+      yield { event: 'text', data: { delta: rest } };
+    }
+    const verdict = outputGuard.verdict ?? filter.verdict;
+    // problems the check found are explained even when the model gave no answer (a sentinel, or nothing): a hand-off and an answer
+    // stopped by the guard still win
+    const explainByServer =
+      pasted?.onTopic === true && pasted.result.problems.length > 0 && filter.verdict !== 'handoff' && outputGuard.verdict === undefined;
+    if (verdict !== undefined && !explainByServer) {
       // the model gave no answer: a sentinel opening the answer has shown nothing before, so the fixed message is the one text event; one
       // after a short lead-in (nothing cited) follows what the user already read, and the logged answer is what the user saw
-      const outcome = filter.verdict;
+      const outcome = verdict;
       const reply = this.fixedReply(outcome, question);
       const delta = shown.trim() === '' ? reply : `\n\n${reply}`;
       shown = shown.trim() === '' ? reply : shown + delta;
@@ -382,14 +400,9 @@ class AnswerService {
       yield { event: 'done', data: { conversationId, messageId, citations: [], outcome } };
       return;
     }
-    if (filter.verdict === undefined && rest !== '') {
-      shown += rest;
-      yield { event: 'text', data: { delta: rest } };
-    }
-
     const byId = new Map(sources.map((source) => [source.id, source]));
-    let citedIds = filter.verdict === undefined ? filter.citedIds : [];
-    if (pasted !== undefined && explainByServer && (filter.verdict !== undefined || shown.trim() === '')) {
+    let citedIds = verdict === undefined ? filter.citedIds : [];
+    if (pasted !== undefined && explainByServer && (verdict !== undefined || shown.trim() === '')) {
       const explanation = explanationOf(pasted.result, checkIdOf, replyLanguageOf(question));
       const delta = shown.trim() === '' ? explanation : `\n\n${explanation}`;
       shown += delta;

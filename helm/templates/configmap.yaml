@@ -112,6 +112,14 @@ data:
   {{- if .Values.cors.allowedOrigins }}
   CORS_ALLOWED_ORIGINS: {{ .Values.cors.allowedOrigins | toJson | quote }}
   {{- end }}
+  {{- with .Values.outputGuard }}
+  {{- if .allowedHosts }}
+  OUTPUT_GUARD_ALLOWED_HOSTS: {{ .allowedHosts | toJson | quote }}
+  {{- end }}
+  {{- if .internalHostPatterns }}
+  OUTPUT_GUARD_INTERNAL_HOST_PATTERNS: {{ .internalHostPatterns | toJson | quote }}
+  {{- end }}
+  {{- end }}
   {{- with .Values.embeddings }}
   {{- if .model }}
   EMBEDDINGS_MODEL: {{ .model | quote }}

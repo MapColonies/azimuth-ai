@@ -9,6 +9,9 @@ export const WORKED_EXAMPLES_SCHEMA_VERSION = 1;
 /** The `format` of the header line (JSONL) or document (JSON) that makes a file recognisable as a Worked examples file. */
 export const WORKED_EXAMPLES_FORMAT = 'azimuth-worked-examples';
 
+/** What the context line of a Worked example chunk starts with, before the example's question. */
+export const WORKED_EXAMPLE_HEADER_PREFIX = 'Reviewed fix (Worked example) > ';
+
 export interface WorkedExample {
   /** Stable, unique in the file; it is what logs and rejections name (`[A-Za-z0-9._-]`, at most 64 characters). Never derived from the question. */
   id: string;

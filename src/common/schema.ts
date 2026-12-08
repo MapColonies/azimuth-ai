@@ -324,6 +324,44 @@ const servicesSchema = {
       required: ['fetchTimeoutMs', 'seedSetSimilarityThreshold'],
       unevaluatedProperties: false,
     },
+    outputGuard: {
+      type: 'object',
+      default: {},
+      description: 'What the answer may link to and which hosts never reach the user (the answer text, the history and the grading log)',
+      properties: {
+        allowedHosts: {
+          type: 'array',
+          default: ['www.opengis.net', 'schemas.opengis.net'],
+          items: { type: 'string', pattern: '^(?:\\*\\.)?[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*$' },
+          description:
+            'Hosts an answer may link to besides the portal, the hosts of the passages of the answer and the hosts of the question (exact, or *.example.org for every host under it). A link to any other host keeps its text and loses its URL',
+          'x-env-value': 'OUTPUT_GUARD_ALLOWED_HOSTS',
+          'x-env-format': 'json',
+        },
+        internalHostPatterns: {
+          type: 'array',
+          default: [
+            '*.internal',
+            '*.local',
+            '*.svc',
+            '*.cluster.local',
+            'localhost',
+            '10.0.0.0/8',
+            '172.16.0.0/12',
+            '192.168.0.0/16',
+            '127.0.0.0/8',
+            '169.254.0.0/16',
+          ],
+          items: { type: 'string', pattern: '^(?:\\*\\.)?[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*$|^\\d{1,3}(?:\\.\\d{1,3}){3}/\\d{1,2}$' },
+          description:
+            'Internal hosts: masked as <HOST> everywhere in an answer (code included, whatever the passages say), and a Worked example that names one is rejected. *.name (every host under it), an exact name, or an IPv4 CIDR',
+          'x-env-value': 'OUTPUT_GUARD_INTERNAL_HOST_PATTERNS',
+          'x-env-format': 'json',
+        },
+      },
+      required: ['allowedHosts', 'internalHostPatterns'],
+      unevaluatedProperties: false,
+    },
     llmCache: {
       type: 'object',
       default: {},
@@ -608,6 +646,7 @@ const servicesSchema = {
     'embeddings',
     'retrieval',
     'workedExamples',
+    'outputGuard',
     'chat',
     'cors',
     'qaLog',

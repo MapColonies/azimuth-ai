@@ -136,6 +136,9 @@ portal:
   url: ''  # default https://mapcolonies.github.io/developer-portal, source links are this URL + page path + #anchor
 cors:
   allowedOrigins: []  # default ["https://mapcolonies.github.io"]
+outputGuard:
+  allowedHosts: []  # default ["www.opengis.net", "schemas.opengis.net"]; replaces the default list when set
+  internalHostPatterns: []  # default *.internal, *.local, *.svc, *.cluster.local, localhost, RFC 1918, loopback and link-local CIDRs; replaces it when set
 # Local embedding model (@huggingface/transformers). The image bakes Xenova/bge-small-en-v1.5 in and forbids remote downloads,
 # so another model needs another image. Changing the model or dimensions re-ingests the Corpus.
 embeddings:
