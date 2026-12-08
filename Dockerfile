@@ -1,4 +1,4 @@
-FROM node:24 AS build
+FROM node:24.23.0-bookworm AS build
 
 
 WORKDIR /tmp/buildApp
@@ -6,6 +6,8 @@ WORKDIR /tmp/buildApp
 COPY ./package*.json ./
 COPY .husky/ .husky/
 
+# CPU only: skip the CUDA provider that onnxruntime-node's install script would download from nuget.org
+ENV ONNXRUNTIME_NODE_INSTALL=skip
 RUN npm ci
 COPY . .
 RUN npm run build
@@ -13,7 +15,7 @@ RUN npm run build
 RUN npm run model:download -- --cache-dir ./models
 
 # Debian (glibc) and not Alpine (musl): onnxruntime-node, used by the embeddings, ships glibc-only binaries
-FROM node:24-slim AS production
+FROM node:24.23.0-bookworm-slim AS production
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends dumb-init \
@@ -21,7 +23,7 @@ RUN apt-get update \
 
 ENV NODE_ENV=production
 ENV SERVER_PORT=8080
-# read the model baked in below, never download it at runtime
+ENV ONNXRUNTIME_NODE_INSTALL=skip
 ENV EMBEDDINGS_CACHE_DIR=/usr/src/app/models
 ENV EMBEDDINGS_ALLOW_REMOTE_MODELS=false
 
@@ -31,18 +33,16 @@ WORKDIR /usr/src/app
 COPY --chown=node:node package*.json ./
 COPY .husky/ .husky/
 
-# onnxruntime-node ships every platform plus CUDA and TensorRT providers; this CPU-only pod keeps only its own platform's runtime.
-# (onnxruntime-web stays: the node build of @huggingface/transformers imports it.) Same layer as npm ci, or the bytes stay in the image.
+# onnxruntime-node ships every platform's runtime; keep only this one. (onnxruntime-web stays: the node build of
+# @huggingface/transformers imports it.) Same layer as npm ci, or the bytes stay in the image.
 RUN npm ci --omit=dev \
     && npm cache clean --force \
     && arch="$(node -p process.arch)" \
     && for napi in node_modules/onnxruntime-node/bin/napi-v*; do \
          find "$napi" -mindepth 1 -maxdepth 1 ! -name linux -exec rm -rf {} + \
-         && find "$napi/linux" -mindepth 1 -maxdepth 1 ! -name "$arch" -exec rm -rf {} + \
-         && rm -f "$napi/linux/$arch"/libonnxruntime_providers_cuda.so "$napi/linux/$arch"/libonnxruntime_providers_tensorrt.so; \
+         && find "$napi/linux" -mindepth 1 -maxdepth 1 ! -name "$arch" -exec rm -rf {} +; \
        done
 
-# dist holds the compiled app together with ./migrations and ./openapi3.yaml
 COPY --chown=node:node --from=build /tmp/buildApp/dist .
 COPY --chown=node:node ./config ./config
 COPY --chown=node:node --from=build /tmp/buildApp/models ./models
