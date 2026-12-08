@@ -1,3 +1,4 @@
+import { Ajv, type ErrorObject } from 'ajv';
 import { SUPPORTED_SCHEMA_VERSION, type AzimuthCorpus } from './types';
 
 class CorpusValidationError extends Error {
@@ -7,77 +8,134 @@ class CorpusValidationError extends Error {
   }
 }
 
+const stringArray = { type: 'array', items: { type: 'string' } } as const;
+const absolutePath = { type: 'string', pattern: '^/' } as const;
+
+/** Contract v1 (`types.ts`) as JSON Schema. Unknown properties are allowed. */
+const corpusSchema = {
+  type: 'object',
+  required: ['schemaVersion', 'version', 'pages', 'openapi'],
+  properties: {
+    schemaVersion: { const: SUPPORTED_SCHEMA_VERSION },
+    version: { type: 'string', minLength: 1 },
+    pages: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['path', 'title', 'sections'],
+        properties: {
+          path: absolutePath,
+          title: { type: 'string' },
+          description: { type: 'string' },
+          sections: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['headingPath', 'blocks'],
+              properties: {
+                headingPath: stringArray,
+                anchor: { type: 'string' },
+                // may be empty (heading-only sections), see types.ts
+                blocks: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    required: ['type'],
+                    discriminator: { propertyName: 'type' },
+                    oneOf: [
+                      { type: 'object', required: ['text'], properties: { type: { const: 'text' }, text: { type: 'string' }, tabs: stringArray } },
+                      {
+                        type: 'object',
+                        required: ['code', 'language'],
+                        properties: {
+                          type: { const: 'code' },
+                          code: { type: 'string' },
+                          language: { type: ['string', 'null'] },
+                          title: { type: 'string' },
+                          tabs: stringArray,
+                        },
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    openapi: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['id', 'title', 'path', 'specFile', 'spec'],
+        properties: {
+          id: { type: 'string' },
+          title: { type: 'string' },
+          path: absolutePath,
+          specFile: { type: 'string' },
+          spec: { type: 'object' },
+        },
+      },
+    },
+  },
+} as const;
+
+const validate = new Ajv({ discriminator: true }).compile(corpusSchema);
+
+// a page or spec, then optionally a section and a block of it
+const LOCATION = /^\/(pages|openapi)\/(\d+)(?:\/sections\/(\d+))?(?:\/blocks\/(\d+))?(?=\/|$)/;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isOptionalStringArray(value: unknown): boolean {
-  return value === undefined || (Array.isArray(value) && value.every((item) => typeof item === 'string'));
-}
-
-function check(condition: boolean, message: string): asserts condition {
-  if (!condition) {
-    throw new CorpusValidationError(message);
+/** Ajv's JSON pointer `/pages/3/sections/2/blocks/0/language` as `page /docs/x section 2 block 0: language must be string or null`. */
+function describe(error: ErrorObject, corpus: unknown): string {
+  let where = 'the corpus';
+  let rest = error.instancePath;
+  const match = LOCATION.exec(rest);
+  if (match !== null) {
+    const [location, list = '', index = '', section, block] = match;
+    const items = isRecord(corpus) ? corpus[list] : undefined;
+    const item: unknown = Array.isArray(items) ? items[Number(index)] : undefined;
+    // pages and specs are named the way an operator finds them in the portal, not by their index
+    const key = list === 'pages' ? 'path' : 'id';
+    const name = isRecord(item) && typeof item[key] === 'string' ? item[key] : `#${index}`;
+    where = `${list === 'pages' ? 'page' : 'openapi spec'} ${name}`;
+    where += section === undefined ? '' : ` section ${section}`;
+    where += block === undefined ? '' : ` block ${block}`;
+    rest = rest.slice(location.length);
   }
-}
+  const field = rest
+    .slice(1)
+    .replace(/\/(\d+)/g, '[$1]')
+    .replaceAll('/', '.');
 
-function validateBlock(block: unknown, where: string): void {
-  check(isRecord(block), `${where}: a block must be an object`);
-  check(isOptionalStringArray(block.tabs), `${where}: tabs must be an array of strings`);
-  if (block.type === 'text') {
-    check(typeof block.text === 'string', `${where}: a text block needs a string text`);
-    return;
+  if (error.keyword === 'discriminator') {
+    return `${where}: unknown block type ${JSON.stringify((error.params as { tagValue: unknown }).tagValue)}`;
   }
-  check(block.type === 'code', `${where}: unknown block type ${JSON.stringify(block.type)}`);
-  check(typeof block.code === 'string', `${where}: a code block needs a string code`);
-  check(block.language === null || typeof block.language === 'string', `${where}: language must be a string or null`);
-  check(block.title === undefined || typeof block.title === 'string', `${where}: title must be a string`);
-}
-
-function validatePage(page: unknown, index: number): void {
-  check(isRecord(page), `pages[${index}] must be an object`);
-  const where = `page ${typeof page.path === 'string' ? page.path : `#${index}`}`;
-  check(typeof page.path === 'string' && page.path.startsWith('/'), `${where}: path must be a string starting with /`);
-  check(typeof page.title === 'string', `${where}: title must be a string`);
-  check(page.description === undefined || typeof page.description === 'string', `${where}: description must be a string`);
-  check(Array.isArray(page.sections), `${where}: sections must be an array`);
-  page.sections.forEach((section: unknown, sectionIndex) => {
-    const sectionWhere = `${where} section ${sectionIndex}`;
-    check(isRecord(section), `${sectionWhere} must be an object`);
-    check(Array.isArray(section.headingPath) && isOptionalStringArray(section.headingPath), `${sectionWhere}: headingPath must be strings`);
-    check(section.anchor === undefined || typeof section.anchor === 'string', `${sectionWhere}: anchor must be a string`);
-    // blocks may be empty (heading-only sections), see types.ts
-    check(Array.isArray(section.blocks), `${sectionWhere}: blocks must be an array`);
-    section.blocks.forEach((block: unknown, blockIndex) => validateBlock(block, `${sectionWhere} block ${blockIndex}`));
-  });
-}
-
-function validateSpec(spec: unknown, index: number): void {
-  check(isRecord(spec), `openapi[${index}] must be an object`);
-  const where = `openapi spec ${typeof spec.id === 'string' ? spec.id : `#${index}`}`;
-  check(typeof spec.id === 'string', `${where}: id must be a string`);
-  check(typeof spec.title === 'string', `${where}: title must be a string`);
-  check(typeof spec.path === 'string' && spec.path.startsWith('/'), `${where}: path must be a string starting with /`);
-  check(typeof spec.specFile === 'string', `${where}: specFile must be a string`);
-  check(isRecord(spec.spec), `${where}: spec must be an object`);
+  const problem =
+    error.keyword === 'type' ? `must be ${[(error.params as { type: unknown }).type].flat().join(' or ')}` : (error.message ?? error.keyword);
+  return field === '' ? `${where} ${problem}` : `${where}: ${field} ${problem}`;
 }
 
 /**
  * Checks that a parsed `azimuth-corpus.json` follows contract v1. An unknown `schemaVersion` is rejected loudly, so a contract change
  * on the portal side never gets ingested half-understood.
- * @throws CorpusValidationError
+ * @throws CorpusValidationError naming the first problem
  */
 function validateCorpus(value: unknown): AzimuthCorpus {
-  check(isRecord(value), 'the corpus must be a JSON object');
-  check(
-    value.schemaVersion === SUPPORTED_SCHEMA_VERSION,
-    `unsupported corpus schemaVersion ${JSON.stringify(value.schemaVersion)}, this engine reads schemaVersion ${SUPPORTED_SCHEMA_VERSION}`
-  );
-  check(typeof value.version === 'string' && value.version.length > 0, 'the corpus version must be a non-empty string');
-  check(Array.isArray(value.pages), 'pages must be an array');
-  check(Array.isArray(value.openapi), 'openapi must be an array');
-  value.pages.forEach(validatePage);
-  value.openapi.forEach(validateSpec);
+  // before the schema: another contract version likely breaks other fields too, and the version is the actionable message
+  if (isRecord(value) && value.schemaVersion !== SUPPORTED_SCHEMA_VERSION) {
+    throw new CorpusValidationError(
+      `unsupported corpus schemaVersion ${JSON.stringify(value.schemaVersion)}, this engine reads schemaVersion ${SUPPORTED_SCHEMA_VERSION}`
+    );
+  }
+  if (!validate(value)) {
+    const [first] = validate.errors ?? [];
+    throw new CorpusValidationError(first === undefined ? 'the corpus is invalid' : describe(first, value));
+  }
   return value as unknown as AzimuthCorpus;
 }
 

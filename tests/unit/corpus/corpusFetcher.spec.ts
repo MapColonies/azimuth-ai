@@ -21,42 +21,81 @@ describe('corpus fetching', () => {
       );
     });
 
+    it('should accept unknown properties, a null code language and an empty section', () => {
+      const corpus = {
+        schemaVersion: 1,
+        version: 'v',
+        futureField: true,
+        pages: [
+          {
+            path: '/p',
+            title: 't',
+            extra: 1,
+            sections: [
+              { headingPath: [], blocks: [] },
+              { headingPath: ['h'], blocks: [{ type: 'code', code: 'x', language: null, tabs: ['bash'] }] },
+            ],
+          },
+        ],
+        openapi: [],
+      };
+
+      expect(validateCorpus(corpus)).toBe(corpus);
+    });
+
+    const page = (sections: unknown[]): unknown => ({ schemaVersion: 1, version: 'v', pages: [{ path: '/p', title: 't', sections }], openapi: [] });
+
     it.each([
-      ['a non object', [], 'the corpus must be a JSON object'],
-      ['a missing version', { schemaVersion: 1, pages: [], openapi: [] }, 'the corpus version must be a non-empty string'],
-      ['pages that is not an array', { schemaVersion: 1, version: 'v', pages: {}, openapi: [] }, 'pages must be an array'],
+      ['a non object', [], 'the corpus must be object'],
+      ['null', null, 'the corpus must be object'],
+      [
+        'a missing schemaVersion',
+        { version: 'v', pages: [], openapi: [] },
+        'unsupported corpus schemaVersion undefined, this engine reads schemaVersion 1',
+      ],
+      ['a missing version', { schemaVersion: 1, pages: [], openapi: [] }, "the corpus must have required property 'version'"],
+      ['an empty version', { schemaVersion: 1, version: '', pages: [], openapi: [] }, 'the corpus: version must NOT have fewer than 1 characters'],
+      ['pages that is not an array', { schemaVersion: 1, version: 'v', pages: {}, openapi: [] }, 'the corpus: pages must be array'],
       [
         'a page path without a leading slash',
         { schemaVersion: 1, version: 'v', pages: [{ path: 'docs', title: 't', sections: [] }], openapi: [] },
-        'page docs: path must be a string starting with /',
+        'page docs: path must match pattern "^/"',
       ],
+      ['a page that is not an object', { schemaVersion: 1, version: 'v', pages: [5], openapi: [] }, 'page #0 must be object'],
+      ['a heading that is not a string', page([{ headingPath: ['a', 3], blocks: [] }]), 'page /p section 0: headingPath[1] must be string'],
+      ['an unknown block type', page([{ headingPath: [], blocks: [{ type: 'image' }] }]), 'page /p section 0 block 0: unknown block type "image"'],
       [
-        'an unknown block type',
-        {
-          schemaVersion: 1,
-          version: 'v',
-          pages: [{ path: '/p', title: 't', sections: [{ headingPath: [], blocks: [{ type: 'image' }] }] }],
-          openapi: [],
-        },
-        'page /p section 0 block 0: unknown block type "image"',
+        'a block without a type',
+        page([{ headingPath: [], blocks: [{ text: 'x' }] }]),
+        "page /p section 0 block 0 must have required property 'type'",
       ],
       [
         'a code block without code',
-        {
-          schemaVersion: 1,
-          version: 'v',
-          pages: [{ path: '/p', title: 't', sections: [{ headingPath: [], blocks: [{ type: 'code', language: null }] }] }],
-          openapi: [],
-        },
-        'page /p section 0 block 0: a code block needs a string code',
+        page([{ headingPath: [], blocks: [{ type: 'code', language: null }] }]),
+        "page /p section 0 block 0 must have required property 'code'",
+      ],
+      [
+        'a code language that is neither a string nor null',
+        page([{ headingPath: [], blocks: [{ type: 'code', code: 'x', language: 3 }] }]),
+        'page /p section 0 block 0: language must be string or null',
       ],
       [
         'a spec without its document',
         { schemaVersion: 1, version: 'v', pages: [], openapi: [{ id: 'x', title: 't', path: '/api', specFile: '/x.yaml' }] },
-        'openapi spec x: spec must be an object',
+        "openapi spec x must have required property 'spec'",
+      ],
+      [
+        'a spec document that is an array',
+        { schemaVersion: 1, version: 'v', pages: [], openapi: [{ id: 'x', title: 't', path: '/api', specFile: '/x.yaml', spec: [] }] },
+        'openapi spec x: spec must be object',
+      ],
+      [
+        'a spec without an id',
+        { schemaVersion: 1, version: 'v', pages: [], openapi: [{ title: 't', path: '/api', specFile: '/x.yaml', spec: {} }] },
+        "openapi spec #0 must have required property 'id'",
       ],
     ])('should reject %s', (_, value, message) => {
-      expect(() => validateCorpus(value)).toThrow(message);
+      expect(() => validateCorpus(value)).toThrow(new CorpusValidationError(message));
     });
   });
 
