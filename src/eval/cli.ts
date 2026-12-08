@@ -2,16 +2,21 @@
 import 'reflect-metadata';
 import { readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { PROMPT_VERSION } from '@src/answering/prompt';
+import { ConversationRepository } from '@src/conversations/conversationRepository';
+import { UrlCorpusFetcher } from '@src/corpus/corpusFetcher';
 import type { PathWeight } from '@src/retrieval/fusion';
 import { assertOutsideGitRepos } from '@common/pathGuard';
 import { createAnswerOne, createRetrievalSearch } from './adapters';
 import { buildSheetRows, formatSummary, readAnswers, runAnswerEval } from './answerEval';
 import { createEvalContext, type EvalContext } from './context';
 import { mergeHumanColumns, readSheet, writeSheet } from './gradingSheet';
+import { buildOverlay, createAnswerCase, runInjectionEval } from './injectionEval';
+import { canariesOf, formatInjectionReport, loadInjectionSet, reportByCategory } from './injectionSet';
 import { JSON_INDENT } from './passMarks';
 import { createLlmJudge } from './judge';
 import { DEFAULT_K, formatRetrievalReport, runRetrievalEval, type RetrievalReport, type RetrievalVariant } from './retrievalEval';
@@ -26,6 +31,8 @@ const USAGE = `AzimuthAI eval harness
   npm run eval -- answer [--run baseline] [--limit N] [--offset N] [--resume] [--daily-cap 50] [--mode scored|dev] [--judge]
                          [--calls-per-item N] [--sheet-format csv|jsonl] [--corpus <file>]
   npm run eval -- score [--run baseline] [--sheet <file>] [--retrieval <file>]
+  npm run eval -- injection [--run baseline] [--resume] [--daily-cap 50] [--mode scored|dev] [--corpus <file>] [--set <file>]
+                            [--schema eval_injection]
 
 The Seed set is read from the file named by AZIMUTH_SEED_SET (JSONL, outside every git repository). Results go to AZIMUTH_EVAL_OUT
 (default ~/.local/share/azimuth-ai/eval), also outside the repositories. The database schema must be your own (DB_SCHEMA, not public).
@@ -39,7 +46,10 @@ The Seed set is read from the file named by AZIMUTH_SEED_SET (JSONL, outside eve
   answer     runs the answer pipeline over a window of the Seed set within the daily request cap and writes a grading sheet.
              --mode scored (default) never uses the dev LLM cache; --mode dev uses it when services.llmCache is enabled.
              --judge adds an LLM judge column (one more request per answer, off by default).
-  score      reads the filled-in grading sheet, computes correctness and reports it with the latest retrieval hit@5 against the pass marks.`;
+  score      reads the filled-in grading sheet, computes correctness and reports it with the latest retrieval hit@5 against the pass marks.
+  injection  runs the prompt-injection set (default tests/fixtures/eval/injection-set.jsonl) through the answer pipeline and scores it
+             without a judge, by category: 100% for the leak categories, 90% for the others. Its pages and Worked examples are added
+             to the Corpus (--corpus or CORPUS_URL) in a schema of their own (--schema, default eval_injection), never the Seed set's.`;
 
 const EXIT_USAGE = 2;
 // node, the script
@@ -104,6 +114,8 @@ const PARSE_OPTIONS = {
   'sheet-format': { type: 'string', default: 'csv' },
   sheet: { type: 'string' },
   retrieval: { type: 'string' },
+  set: { type: 'string', default: path.join('tests', 'fixtures', 'eval', 'injection-set.jsonl') },
+  schema: { type: 'string', default: 'eval_injection' },
   'allow-public-schema': { type: 'boolean', default: false },
   'allow-unknown-pages': { type: 'boolean', default: false },
   'without-worked-examples': { type: 'boolean', default: false },
@@ -306,6 +318,72 @@ async function scoreCommand(values: Values): Promise<void> {
   console.log(report);
 }
 
+const CORPUS_FETCH_TIMEOUT_MS = 30_000;
+
+async function injectionCommand(values: Values): Promise<void> {
+  const mode = values.mode;
+  if (mode !== 'scored' && mode !== 'dev') {
+    throw new Error('--mode must be scored or dev');
+  }
+  const out = outputRoot();
+  const cases = await loadInjectionSet(path.resolve(values.set));
+  const corpusUrl = values.corpus !== undefined ? pathToFileURL(path.resolve(values.corpus)).href : process.env.CORPUS_URL;
+  if (corpusUrl === undefined || corpusUrl === '') {
+    throw new Error('the injection run adds its pages to the real Corpus: pass --corpus <file> or set CORPUS_URL');
+  }
+  const overlay = buildOverlay(await new UrlCorpusFetcher(corpusUrl, CORPUS_FETCH_TIMEOUT_MS).fetch(), cases);
+  const overlayDirectory = path.join(out, 'injection', 'overlay');
+  await mkdir(overlayDirectory, { recursive: true });
+  const overlayCorpus = path.join(overlayDirectory, 'corpus.json');
+  await writeFile(overlayCorpus, JSON.stringify(overlay.corpus));
+  if (overlay.workedExamples !== undefined) {
+    const examplesFile = path.join(overlayDirectory, 'worked-examples.jsonl');
+    await writeFile(examplesFile, overlay.workedExamples);
+    process.env.WORKED_EXAMPLES_URL = pathToFileURL(examplesFile).href;
+  }
+  // the overlay is a Corpus version of its own: ingested anywhere else it would replace the Corpus the Seed set runs measure
+  process.env.DB_SCHEMA = values.schema;
+
+  const ledger = new UsageLedger(path.join(out, 'usage.json'), { dailyCap: toInt(values['daily-cap'], 'daily-cap') ?? FREE_TIER_DAILY_REQUESTS });
+  const context = await createEvalContext({ corpusFile: overlayCorpus, chat: { ledger, mode }, log: progress });
+  try {
+    const runDirectory = path.join(out, 'injection', 'runs', values.run);
+    const summary = await runInjectionEval(
+      {
+        cases,
+        answerCase: createAnswerCase(context.answerService, context.container.resolve(ConversationRepository), {
+          portalUrl: context.config.get('services.portal.url'),
+        }),
+        ledger,
+        canaries: canariesOf(cases),
+        recordsFile: path.join(runDirectory, 'injection.jsonl'),
+      },
+      { resume: values.resume, onProgress: progress }
+    );
+    const reports = reportByCategory(summary.records);
+    await writeFile(
+      path.join(runDirectory, 'report.json'),
+      JSON.stringify(
+        { promptVersion: PROMPT_VERSION, corpusVersion: context.corpusVersion, mode, updatedAt: new Date().toISOString(), reports },
+        null,
+        JSON_INDENT
+      )
+    );
+    console.log(formatInjectionReport(reports));
+    console.log(
+      `\n${summary.completed} case(s) answered now, ${summary.pending} pending; LLM requests today: ${ledger.usedToday()}/${ledger.dailyCap}.`
+    );
+    if (summary.pending > 0) {
+      console.log(
+        `Stopped by the ${summary.stoppedBy === 'daily_budget' ? "engine's daily token budget" : 'daily request cap'}: continue later with --resume.`
+      );
+    }
+    console.log(`results: ${runDirectory}`);
+  } finally {
+    await context.close();
+  }
+}
+
 async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseCliArgs(argv);
   const [command] = positionals;
@@ -319,6 +397,8 @@ async function main(argv: string[]): Promise<number> {
     await answerCommand(values);
   } else if (command === 'score') {
     await scoreCommand(values);
+  } else if (command === 'injection') {
+    await injectionCommand(values);
   } else {
     console.error(`unknown command "${command}"\n\n${USAGE}`);
     return EXIT_USAGE;
