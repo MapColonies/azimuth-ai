@@ -96,6 +96,40 @@ describe('seed set', () => {
     );
   });
 
+  it.each([
+    ['a blank id', { id: '  ' }, ['"id" must be a non-empty string']],
+    ['a missing question and a numeric language', { question: undefined, language: 1 }, ['"question"', '"language"']],
+    ['an unknown kind', { kind: 'other' }, ['"kind" must be one of how_to, failing_request']],
+    ['a blank expected page', { expectedPages: ['/docs/x', ' '] }, ['"expectedPages" must be a non-empty array of page paths']],
+    ['answer points that are not strings', { answerPoints: [1] }, ['"answerPoints" must be an array of strings']],
+    ['a blank searchQueryEn', { searchQueryEn: '' }, ['"searchQueryEn" must be a non-empty string when present']],
+  ])('should report %s by field, in field order', (_, change, expected) => {
+    const failure = ((): Error | undefined => {
+      try {
+        parseSeedSet(JSON.stringify({ ...VALID, ...change }));
+        return undefined;
+      } catch (error) {
+        return error as Error;
+      }
+    })();
+    const lines = (failure?.message ?? '').split('\n').slice(1);
+
+    expect(failure).toBeInstanceOf(SeedSetError);
+    expect(lines).toHaveLength(expected.length);
+
+    expected.forEach((problem, i) => expect(lines[i]).toContain(`line 1: ${problem}`));
+  });
+
+  it('should report a duplicate id together with the other problems of the line', () => {
+    expect(() => parseSeedSet([JSON.stringify(VALID), JSON.stringify({ ...VALID, kind: 'other' })].join('\n'))).toThrow(
+      new SeedSetError('the Seed set is invalid:\n  line 2: "kind" must be one of how_to, failing_request\n  line 2: duplicate id')
+    );
+  });
+
+  it('should ignore unknown properties', () => {
+    expect(parseSeedSet(JSON.stringify({ ...VALID, note: 'x' }))).toEqual([VALID]);
+  });
+
   it('should reject an empty Seed set', () => {
     expect(() => parseSeedSet('\n\n')).toThrow('no items');
   });

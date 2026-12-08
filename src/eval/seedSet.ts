@@ -1,11 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { Ajv, type ErrorObject } from 'ajv';
+import type { FromSchema } from 'json-schema-to-ts';
 import { assertOutsideGitRepos } from '@common/pathGuard';
 
 /** The environment variable that names the Seed set file. There is deliberately no flag: the path stays out of shell history and scripts. */
 const SEED_SET_ENV = 'AZIMUTH_SEED_SET';
 
-type SeedKind = 'how_to' | 'failing_request';
+const KINDS = ['how_to', 'failing_request'] as const;
+
+type SeedKind = (typeof KINDS)[number];
 
 /** One line of the Seed set JSONL (design §6). */
 interface SeedItem {
@@ -22,7 +26,35 @@ interface SeedItem {
   searchQueryEn?: string;
 }
 
-const KINDS: readonly string[] = ['how_to', 'failing_request'];
+const nonEmptyString = { type: 'string', pattern: '\\S' } as const;
+
+/** One line as written; unknown properties are ignored. */
+const seedLineSchema = {
+  type: 'object',
+  required: ['id', 'question', 'language', 'kind', 'expectedPages', 'answerPoints'],
+  properties: {
+    id: nonEmptyString,
+    question: nonEmptyString,
+    language: nonEmptyString,
+    kind: { enum: KINDS },
+    expectedPages: { type: 'array', minItems: 1, items: nonEmptyString },
+    answerPoints: { type: 'array', items: { type: 'string' } },
+    searchQueryEn: nonEmptyString,
+  },
+} as const;
+
+const validateLine = new Ajv({ allErrors: true }).compile<FromSchema<typeof seedLineSchema>>(seedLineSchema);
+
+// one message per field in this order, whatever order Ajv reports the errors in
+const FIELD_PROBLEMS: Readonly<Record<string, string>> = {
+  id: '"id" must be a non-empty string',
+  question: '"question" must be a non-empty string',
+  language: '"language" must be a non-empty string',
+  kind: `"kind" must be one of ${KINDS.join(', ')}`,
+  expectedPages: '"expectedPages" must be a non-empty array of page paths',
+  answerPoints: '"answerPoints" must be an array of strings',
+  searchQueryEn: '"searchQueryEn" must be a non-empty string when present',
+};
 
 class SeedSetError extends Error {
   public constructor(message: string) {
@@ -71,12 +103,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+function parseJson(line: string): { value: unknown } | undefined {
+  try {
+    return { value: JSON.parse(line) as unknown };
+  } catch {
+    return undefined;
+  }
 }
 
-function nonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim() !== '';
+function problemsOf(errors: readonly ErrorObject[]): string[] {
+  const fields = new Set(
+    errors.map((error) =>
+      error.keyword === 'required' ? (error.params as { missingProperty: string }).missingProperty : (error.instancePath.split('/')[1] ?? '')
+    )
+  );
+  if (fields.has('')) {
+    return ['not a JSON object'];
+  }
+  return Object.entries(FIELD_PROBLEMS).flatMap(([field, problem]) => (fields.has(field) ? [problem] : []));
 }
 
 /**
@@ -93,52 +137,28 @@ function parseSeedSet(text: string, options: ParseSeedSetOptions = {}): SeedItem
       return;
     }
     const where = `line ${index + 1}`;
-    let raw: unknown;
-    try {
-      raw = JSON.parse(line);
-    } catch {
+    const parsed = parseJson(line);
+    if (parsed === undefined) {
       problems.push(`${where}: not valid JSON`);
       return;
     }
-    if (!isRecord(raw)) {
-      problems.push(`${where}: not a JSON object`);
+    const raw = parsed.value;
+    const duplicate = isRecord(raw) && typeof raw.id === 'string' && seen.has(raw.id);
+    if (!validateLine(raw) || duplicate) {
+      const lineProblems = [...problemsOf(validateLine.errors ?? []), ...(duplicate ? ['duplicate id'] : [])];
+      problems.push(...lineProblems.map((problem) => `${where}: ${problem}`));
       return;
     }
 
-    const before = problems.length;
-    for (const field of ['id', 'question', 'language'] as const) {
-      if (!nonEmptyString(raw[field])) {
-        problems.push(`${where}: "${field}" must be a non-empty string`);
-      }
-    }
-    if (typeof raw.kind !== 'string' || !KINDS.includes(raw.kind)) {
-      problems.push(`${where}: "kind" must be one of ${KINDS.join(', ')}`);
-    }
-    if (!isStringArray(raw.expectedPages) || raw.expectedPages.length === 0 || !raw.expectedPages.every(nonEmptyString)) {
-      problems.push(`${where}: "expectedPages" must be a non-empty array of page paths`);
-    }
-    if (!isStringArray(raw.answerPoints)) {
-      problems.push(`${where}: "answerPoints" must be an array of strings`);
-    }
-    if (raw.searchQueryEn !== undefined && !nonEmptyString(raw.searchQueryEn)) {
-      problems.push(`${where}: "searchQueryEn" must be a non-empty string when present`);
-    }
-    if (typeof raw.id === 'string' && seen.has(raw.id)) {
-      problems.push(`${where}: duplicate id`);
-    }
-    if (problems.length > before) {
-      return;
-    }
-
-    seen.add(raw.id as string);
+    seen.add(raw.id);
     items.push({
-      id: raw.id as string,
-      question: raw.question as string,
-      language: raw.language as string,
-      kind: raw.kind as SeedKind,
-      expectedPages: (raw.expectedPages as string[]).map((page) => normalizePagePath(page, options.portalUrl)),
-      answerPoints: raw.answerPoints as string[],
-      ...(raw.searchQueryEn !== undefined ? { searchQueryEn: raw.searchQueryEn as string } : {}),
+      id: raw.id,
+      question: raw.question,
+      language: raw.language,
+      kind: raw.kind,
+      expectedPages: raw.expectedPages.map((page) => normalizePagePath(page, options.portalUrl)),
+      answerPoints: raw.answerPoints,
+      ...(raw.searchQueryEn !== undefined ? { searchQueryEn: raw.searchQueryEn } : {}),
     });
   });
 
