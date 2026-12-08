@@ -120,6 +120,26 @@ describe('qa log retention', function () {
     await expect(questions()).resolves.toEqual(['after stop']);
   });
 
+  it('should restart rather than run a second loop when started twice, so one stop ends it', async function () {
+    let runs = 0;
+    const counting = {
+      deleteFinishedBefore: async (): Promise<number> => {
+        runs++;
+        return Promise.resolve(0);
+      },
+    } as unknown as QaLogRepository;
+    const purger = new QaLogPurger(logger, configWith({ retentionDays: 30, purgeIntervalMs: 20 }), counting);
+
+    purger.start();
+    purger.start();
+    purger.stop();
+    const afterStop = runs;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    expect(afterStop).toBe(2);
+    expect(runs).toBe(afterStop);
+  });
+
   it('should not throw when the purge fails, and report 0', async function () {
     const failing = {
       deleteFinishedBefore: async (): Promise<number> => {

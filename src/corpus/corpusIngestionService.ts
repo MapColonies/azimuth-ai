@@ -3,6 +3,7 @@ import { inject, injectable } from 'tsyringe';
 import { SERVICES } from '@common/constants';
 import type { ConfigType } from '@common/config';
 import type { AppMetrics } from '@common/metrics';
+import { startPeriodic } from '@common/periodic';
 import type { Embedder } from '@src/embeddings/embedder';
 import { WorkedExamplesService, type WorkedExamplesInput, type WorkedExamplesReport } from '@src/workedExamples/workedExamplesService';
 import { CHUNKER_VERSION, chunkCorpus, type Chunk } from './chunking/chunker';
@@ -41,9 +42,8 @@ function sameCorpusChunks(a: IngestionFingerprint, b: IngestionFingerprint): boo
  */
 @injectable()
 class CorpusIngestionService {
-  private timer?: NodeJS.Timeout;
+  private stopPolling?: () => void;
   private running?: Promise<IngestionResult>;
-  private stopped = false;
 
   public constructor(
     @inject(SERVICES.LOGGER) private readonly logger: Logger,
@@ -58,24 +58,15 @@ class CorpusIngestionService {
 
   /** Starts ingesting in the background now, then every `services.corpus.pollIntervalMs`. Never throws. */
   public start(): void {
-    this.stopped = false;
+    this.stop();
     const pollIntervalMs = this.config.get('services.corpus.pollIntervalMs');
-    const tick = (): void => {
-      void this.ingest().finally(() => {
-        if (!this.stopped) {
-          this.timer = setTimeout(tick, pollIntervalMs);
-          // a pending poll must not keep the process alive on shutdown
-          this.timer.unref();
-        }
-      });
-    };
     this.logger.info({ msg: 'corpus ingestion scheduled', source: this.fetcher.location, pollIntervalMs });
-    tick();
+    this.stopPolling = startPeriodic(async () => this.ingest(), pollIntervalMs, { logger: this.logger, name: 'corpus ingestion' });
   }
 
   public stop(): void {
-    this.stopped = true;
-    clearTimeout(this.timer);
+    this.stopPolling?.();
+    this.stopPolling = undefined;
   }
 
   /** One ingestion run; concurrent calls share the run in progress. Never throws, the result says what happened. */

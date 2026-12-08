@@ -2,6 +2,7 @@ import type { Logger } from '@map-colonies/js-logger';
 import { inject, injectable } from 'tsyringe';
 import { SERVICES } from '@common/constants';
 import type { ConfigType } from '@common/config';
+import { startPeriodic } from '@common/periodic';
 import { describeError } from '@common/safeError';
 import { QaLogRepository } from './qaLogRepository';
 
@@ -10,8 +11,7 @@ const MS_PER_DAY = 86_400_000;
 /** Deletes the grading log rows older than `services.qaLog.retentionDays`, once at startup and then every `purgeIntervalMs`. */
 @injectable()
 class QaLogPurger {
-  private timer: NodeJS.Timeout | undefined;
-  private stopped = false;
+  private stopPurging?: () => void;
 
   public constructor(
     @inject(SERVICES.LOGGER) private readonly logger: Logger,
@@ -21,24 +21,15 @@ class QaLogPurger {
 
   /** Starts purging in the background. Never throws. */
   public start(): void {
-    this.stopped = false;
+    this.stop();
     const purgeIntervalMs = this.config.get('services.qaLog.purgeIntervalMs');
-    const tick = (): void => {
-      void this.purge().finally(() => {
-        if (!this.stopped) {
-          this.timer = setTimeout(tick, purgeIntervalMs);
-          // a pending purge must not keep the process alive on shutdown
-          this.timer.unref();
-        }
-      });
-    };
     this.logger.info({ msg: 'qa log purge scheduled', retentionDays: this.config.get('services.qaLog.retentionDays'), purgeIntervalMs });
-    tick();
+    this.stopPurging = startPeriodic(async () => this.purge(), purgeIntervalMs, { logger: this.logger, name: 'qa log purge' });
   }
 
   public stop(): void {
-    this.stopped = true;
-    clearTimeout(this.timer);
+    this.stopPurging?.();
+    this.stopPurging = undefined;
   }
 
   /** One purge run; returns how many rows it deleted (0 when it failed: the next run tries again). */
