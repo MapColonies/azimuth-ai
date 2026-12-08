@@ -3,6 +3,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { PastedRequestService } from '@src/answering/pastedRequestService';
 import { ActiveCorpus } from '@src/corpus/activeCorpus';
 import type { CorpusRepository } from '@src/corpus/corpusRepository';
+import type { AzimuthCorpus } from '@src/corpus/types';
+import type { CheckResult } from '@src/requestCheck';
 import type { StoredChunk } from '@src/retrieval/indexes';
 import { loadRequestCheckCorpus } from '../../helpers/fakes';
 
@@ -20,7 +22,7 @@ describe('PastedRequestService', () => {
 
   beforeEach(() => {
     info.mockReset();
-    activeCorpus = new ActiveCorpus();
+    activeCorpus = new ActiveCorpus(logger);
     activeCorpus.publish(structuredClone(corpus));
     findPageChunks.mockReset().mockImplementation(async (_id: number, path: string) => Promise.resolve([chunk(path)]));
     findSpecChunks.mockReset().mockImplementation(async (_id: number, path: string) => Promise.resolve([chunk(path)]));
@@ -76,7 +78,7 @@ describe('PastedRequestService', () => {
   });
 
   it('should answer without the check until the ingestion has handed a Corpus over, then use it', async () => {
-    activeCorpus = new ActiveCorpus();
+    activeCorpus = new ActiveCorpus(logger);
     const pasted = service();
 
     await expect(pasted.inspect(BROKEN_CURL, ACTIVE)).resolves.toBeUndefined();
@@ -112,5 +114,39 @@ describe('PastedRequestService', () => {
 
     expect(authenticationCalls).toHaveLength(2);
     expect(found?.forced.some((forced) => forced.path === '/docs/MapColonies/authentication')).toBe(true);
+  });
+
+  describe('when a new Corpus version changes the OGC parameters', () => {
+    const GET_FEATURE = '<WFS_SERVICE_URL>/wfs?service=wfs&version=2.0.0&request=GetFeature&typeNames=a:b&sortHint=fast&token=<TOKEN>';
+    const V2 = { id: 8, corpusVersion: 'request-check-fixture-v2' };
+
+    /** The next docs version: the GetFeature parameter table of the WFS page gains a row. */
+    function withNewGetFeatureParameter(): AzimuthCorpus {
+      const next = structuredClone(corpus);
+      next.version = V2.corpusVersion;
+      const wfs = next.pages.find((page) => page.path === '/docs/ogc/protocols/ogc-wfs');
+      const table = wfs?.sections.find((section) => section.anchor === 'getfeature')?.blocks.find((block) => block.type === 'text');
+      if (table?.type !== 'text') {
+        throw new Error('no GetFeature parameter table in the fixture');
+      }
+      table.text = table.text.replace('| resultType | No |', '| sortHint | No | How the server sorts | - |\n| resultType | No |');
+      return next;
+    }
+
+    const unknownParameters = (result?: CheckResult): string[] =>
+      (result?.problems ?? []).filter((problem) => problem.type === 'unknown_parameter').map((problem) => problem.name);
+
+    it('should check against the parameters mined from the new version once it is handed over', async () => {
+      const pasted = service();
+
+      expect(unknownParameters((await pasted.inspect(GET_FEATURE, ACTIVE))?.result)).toEqual(['sortHint']);
+
+      activeCorpus.publish(withNewGetFeatureParameter());
+
+      const found = await pasted.inspect(GET_FEATURE, V2);
+
+      expect(found?.result.status).toBe('ogc_checked');
+      expect(unknownParameters(found?.result)).toEqual([]);
+    });
   });
 });

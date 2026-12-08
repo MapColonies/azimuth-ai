@@ -53,14 +53,14 @@ describe('corpus ingestion', function () {
 
     await container.resolve(CorpusIngestionService).ingest();
 
-    expect(active.of('fixture-v1')?.version).toBe('fixture-v1');
+    expect(active.of('fixture-v1')?.corpus.version).toBe('fixture-v1');
     expect(active.of('another-version')).toBeUndefined();
 
     // a restart on the same database: nothing to ingest, but the Corpus is handed over all the same
     const restarted = await engine(new InMemoryCorpusFetcher(loadFixtureCorpus()));
     await restarted.resolve(CorpusIngestionService).ingest();
 
-    expect(restarted.resolve(ActiveCorpus).of('fixture-v1')?.version).toBe('fixture-v1');
+    expect(restarted.resolve(ActiveCorpus).of('fixture-v1')?.corpus.version).toBe('fixture-v1');
   });
 
   it('should chunk, embed and store the corpus, then skip it while nothing changed, also after a restart', async function () {

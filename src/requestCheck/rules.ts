@@ -25,12 +25,12 @@ interface RulesChecker {
   check: (text: string) => CheckResult;
   /** The host placeholder used in suggestions for a spec. */
   hostPlaceholder: RequestChecker['hostPlaceholder'];
-  /** The OGC table the rules check against (`OGC_TABLE` unless overridden). */
+  /** The OGC table the rules check against. */
   ogcTable: OgcTable;
 }
 
 interface RulesOptions extends RequestCheckOptions {
-  /** Replaces the checked-in OGC table (tests). */
+  /** The table mined from the Corpus (`mineOgcTableOrFallback`); the checked-in `OGC_TABLE` when not given. */
   ogcTable?: OgcTable;
 }
 

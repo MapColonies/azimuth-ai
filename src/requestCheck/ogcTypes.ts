@@ -1,5 +1,5 @@
 /**
- * Types of the OGC key-value parameter table (MAPCO-12503). The table itself (`ogcTable.ts`) is mined from the Corpus by `ogcMine.ts`.
+ * Types of the OGC key-value parameter table, mined from the Corpus by `ogcMine.ts` (`ogcTable.ts` is the checked-in fallback).
  */
 
 /** The OGC services whose key-value requests are checked. WCS is documented too but is not in the ticket's scope. */

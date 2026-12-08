@@ -2,7 +2,16 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { extractKvpExamples, mineOgcTable, OGC_TABLE, renderOgcTable, type CorpusLike } from '@src/requestCheck';
+import {
+  extractKvpExamples,
+  mineOgcTable,
+  mineOgcTableOrFallback,
+  OGC_TABLE,
+  ogcTableProblem,
+  renderOgcTable,
+  type CorpusLike,
+  type OgcTable,
+} from '@src/requestCheck';
 import { loadRulesSlice } from './helpers';
 
 const REAL_CORPUS = process.env.AZIMUTH_CORPUS_FILE ?? path.join(os.homedir(), '.cache', 'azimuth-ai', 'azimuth-corpus.json');
@@ -25,7 +34,7 @@ function operation(serviceName: string, name: string): (typeof OGC_TABLE.service
 }
 
 describe('OGC parameter table', () => {
-  it('should be what the Corpus slice of the OGC pages mines to', () => {
+  it('should be, as the checked-in fallback, what the Corpus slice of the OGC pages mines to', () => {
     const slice = loadRulesSlice();
 
     if (process.env.UPDATE_OGC_TABLE === '1') {
@@ -35,10 +44,53 @@ describe('OGC parameter table', () => {
     expect(mineOgcTable(slice)).toEqual(OGC_TABLE);
   });
 
-  it.skipIf(!existsSync(REAL_CORPUS))('should be what the real Corpus mines to (regenerated from the Corpus file and compared)', () => {
+  it.skipIf(!existsSync(REAL_CORPUS))('should be mined from the real Corpus without falling back', () => {
     const corpus = JSON.parse(readFileSync(REAL_CORPUS, 'utf-8')) as CorpusLike;
 
-    expect(mineOgcTable(corpus)).toEqual(OGC_TABLE);
+    expect(mineOgcTableOrFallback(corpus).fallbackReason).toBeUndefined();
+  });
+
+  describe('the check of a mined table', () => {
+    const mined = (): OgcTable => mineOgcTable(loadRulesSlice());
+    const without = (table: OgcTable, serviceName: string, change: (entry: OgcTable['services'][number]) => void): OgcTable => {
+      const copy = structuredClone(table);
+      const entry = copy.services.find((candidate) => candidate.service === serviceName);
+      if (entry !== undefined) {
+        change(entry);
+      }
+      return copy;
+    };
+
+    it('should accept the checked-in table and the one mined from the slice', () => {
+      expect(ogcTableProblem(OGC_TABLE)).toBeUndefined();
+      expect(mineOgcTableOrFallback(loadRulesSlice())).toEqual({ table: mined() });
+    });
+
+    it('should reject an empty table, a missing service or a service whose protocol page was not read', () => {
+      expect(ogcTableProblem({ services: [] })).toBe('no WMTS service');
+      expect(ogcTableProblem({ services: mined().services.filter((entry) => entry.service !== 'CSW') })).toBe('no CSW service');
+      expect(ogcTableProblem(without(mined(), 'WFS', (entry) => (entry.page = '')))).toBe('no operation table on the WFS protocol page');
+    });
+
+    it('should reject a table without an operation or a parameter the OGC standards require', () => {
+      const dropOperation = (name: string) => (entry: OgcTable['services'][number]) => {
+        entry.operations = entry.operations.filter((operation) => operation.name !== name);
+      };
+      const dropParam = (operationName: string, param: string) => (entry: OgcTable['services'][number]) => {
+        const operation = entry.operations.find((candidate) => candidate.name === operationName);
+        if (operation !== undefined) {
+          operation.params = operation.params.filter((candidate) => candidate.name !== param);
+        }
+      };
+
+      expect(ogcTableProblem(without(mined(), 'CSW', dropOperation('GetRecords')))).toBe('no CSW GetRecords operation');
+      expect(ogcTableProblem(without(mined(), 'WMTS', dropParam('GetTile', 'TileRow')))).toBe('no TileRow parameter in WMTS GetTile');
+      expect(ogcTableProblem(without(mined(), 'WFS', dropParam('GetFeature', 'typeNames')))).toBe('no typeNames parameter in WFS GetFeature');
+    });
+
+    it('should fall back to the checked-in table with the reason', () => {
+      expect(mineOgcTableOrFallback({ pages: [] })).toEqual({ table: OGC_TABLE, fallbackReason: 'no WMTS service' });
+    });
   });
 
   it('should be mined from the same documented examples whichever way the pages are ordered', () => {

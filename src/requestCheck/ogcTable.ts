@@ -1,11 +1,14 @@
 /**
- * The key-value parameters the docs list for WMTS, WFS and CSW (MAPCO-12503). GENERATED, do not edit by hand.
+ * Fallback OGC key-value parameter table for WMTS, WFS and CSW. GENERATED, do not edit by hand.
  *
- * Mined from the Corpus (version 490cf1961e64eb761440b6a7a21e99fac88a0a67aa9d18b713f64e9d82ee1c99) by `mineOgcTable` (`ogcMine.ts`) from the pages
+ * The engine mines the table from each Corpus version it loads and uses this one only when that fails or the mined table lacks what the OGC
+ * standards require (`mineOgcTableOrFallback` in `ogcMine.ts`, which logs a warning).
+ *
+ * Mined by `mineOgcTable` from the Corpus (version 490cf1961e64eb761440b6a7a21e99fac88a0a67aa9d18b713f64e9d82ee1c99) slice of the pages
  * `/docs/ogc/protocols/ogc-wfs`, `/docs/ogc/protocols/ogc-wmts`, `/docs/ogc/protocols/ogc-csw/ogc-csw` (operation and parameter tables),
  * the key-value requests written in code blocks of the Raster map service, Layer parts, Vector query and CSW example pages, and the sentences that say
- * the MapColonies WFS and WMTS services are read-only. `tests/unit/requestCheck/ogcTable.spec.ts` mines the Corpus again and compares; to regenerate after the
- * docs change run `UPDATE_OGC_TABLE=1 npx vitest run --project unit tests/unit/requestCheck/ogcTable.spec.ts` and then `npx prettier --write src/requestCheck/ogcTable.ts`.
+ * the MapColonies WFS and WMTS services are read-only (`tests/unit/requestCheck/fixtures/rules-corpus-slice.json`). To regenerate from the slice run
+ * `UPDATE_OGC_TABLE=1 npx vitest run --project unit tests/unit/requestCheck/ogcTable.spec.ts` and then `npx prettier --write src/requestCheck/ogcTable.ts`.
  *
  * Provenance of each entry: `source: 'table'` is a parameter table, `'example'` a key-value example (a parameter is required when every example of the operation
  * has it), `listed` says which of the two an operation's parameters come from. `kind` is read from the parameter's description.

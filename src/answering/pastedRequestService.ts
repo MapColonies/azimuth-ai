@@ -2,9 +2,8 @@ import type { Logger } from '@map-colonies/js-logger';
 import { inject, injectable } from 'tsyringe';
 import { SERVICES } from '@common/constants';
 import { describeError } from '@common/safeError';
-import { ActiveCorpus } from '@src/corpus/activeCorpus';
+import { ActiveCorpus, type HeldCorpus } from '@src/corpus/activeCorpus';
 import { CorpusRepository } from '@src/corpus/corpusRepository';
-import type { AzimuthCorpus } from '@src/corpus/types';
 import { createRulesChecker, type CheckResult, type RulesChecker, type SourceRef } from '@src/requestCheck';
 import type { StoredChunk } from '@src/retrieval/indexes';
 import { isMapColoniesRequest } from './pastedRequest';
@@ -37,11 +36,11 @@ interface LoadedChecker {
  * Runs the request check (`src/requestCheck/`) on a pasted message, with the OpenAPI specs and the docs of the active Corpus.
  *
  * Where the specs come from: the check needs the Corpus as published (the five specs and the code blocks of the docs, from which it
- * learns hosts, placeholders and the OGC parameters), while the database holds only chunks. The ingestion already fetched, parsed and
- * validated that Corpus, so it hands it over (`ActiveCorpus`) when it makes a version the active one, and the checker is built from it
- * once per version. Nothing on the question path fetches anything: a Corpus that is published but not ingested yet is simply not the
- * active one, and until the ingestion has made it active the question is checked against the active version, or, if the ingestion has
- * not handed one over yet (just after a start), goes on without the check. The check never fails a question.
+ * learns hosts and placeholders), while the database holds only chunks. The ingestion already fetched, parsed and validated that Corpus,
+ * so it hands it over (`ActiveCorpus`, which also mines the OGC parameters from it) when it makes a version the active one, and the
+ * checker is built from it once per version. Nothing on the question path fetches anything: a Corpus that is published but not ingested
+ * yet is simply not the active one, and until the ingestion has made it active the question is checked against the active version, or,
+ * if the ingestion has not handed one over yet (just after a start), goes on without the check. The check never fails a question.
  */
 @injectable()
 class PastedRequestService {
@@ -80,18 +79,18 @@ class PastedRequestService {
     if (this.loaded?.corpusVersion === corpusVersion) {
       return this.loaded.checker;
     }
-    const corpus = this.activeCorpus.of(corpusVersion);
-    if (corpus === undefined) {
+    const held = this.activeCorpus.of(corpusVersion);
+    if (held === undefined) {
       return undefined;
     }
     const startedAt = performance.now();
     try {
-      const checker = buildChecker(corpus);
+      const checker = buildChecker(held);
       this.loaded = { corpusVersion, checker };
       this.logger.info({
         msg: 'request checker built',
         corpusVersion,
-        specs: corpus.openapi.length,
+        specs: held.corpus.openapi.length,
         durationMs: Math.round(performance.now() - startedAt),
       });
       return checker;
@@ -119,8 +118,8 @@ class PastedRequestService {
   }
 }
 
-function buildChecker(corpus: AzimuthCorpus): RulesChecker {
-  return createRulesChecker(corpus.openapi, { corpus });
+function buildChecker({ corpus, ogcTable }: HeldCorpus): RulesChecker {
+  return createRulesChecker(corpus.openapi, { corpus, ogcTable });
 }
 
 /**

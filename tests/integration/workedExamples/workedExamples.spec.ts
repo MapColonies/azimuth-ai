@@ -453,7 +453,7 @@ describe('worked examples', function () {
 
       await service.ingest();
 
-      expect(container.resolve(ActiveCorpus).of('fixture-v1')?.version).toBe('fixture-v1');
+      expect(container.resolve(ActiveCorpus).of('fixture-v1')?.corpus.version).toBe('fixture-v1');
     });
   });
 

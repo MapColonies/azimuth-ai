@@ -21,7 +21,7 @@ export { checkHost, isDocsHost } from './hostRules';
 export { checkOgcRequest } from './ogcCheck';
 export type { OgcFinding } from './ogcCheck';
 export { suggestOgcRequest } from './ogcSuggest';
-export { mineOgcTable, extractKvpExamples, renderOgcTable, normalizeRequestText } from './ogcMine';
+export { mineOgcTable, mineOgcTableOrFallback, ogcTableProblem, extractKvpExamples, renderOgcTable, normalizeRequestText } from './ogcMine';
 export { OGC_TABLE } from './ogcTable';
 export type * from './ogcTypes';
 export { createPlaceholderResolver, deriveDocsPlaceholders, derivedPlaceholder } from './placeholders';

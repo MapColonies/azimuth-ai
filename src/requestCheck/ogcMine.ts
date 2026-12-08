@@ -1,12 +1,13 @@
 /* eslint-disable @typescript-eslint/no-magic-numbers -- text mining: regex group indexes and string offsets */
 import type { CorpusLike } from './types';
 import type { OgcExample, OgcOperation, OgcParam, OgcServiceName, OgcServiceTable, OgcTable } from './ogcTypes';
+import { OGC_TABLE } from './ogcTable';
 
 /**
- * Mines the OGC key-value parameter table from the Corpus (MAPCO-12503).
+ * Mines the OGC key-value parameter table from the Corpus.
  *
- * The checked-in table (`ogcTable.ts`) is the output of `mineOgcTable`; a unit test mines the Corpus again and compares, so a change in the docs shows up
- * as a failing test with the new table printed, never as a silently outdated rule.
+ * The engine mines it from every Corpus version it loads (`mineOgcTableOrFallback`), so the check follows the docs. The checked-in table
+ * (`ogcTable.ts`, also an output of `mineOgcTable`) is only the fallback for a Corpus whose OGC pages cannot be mined.
  *
  * What is read from the docs:
  *  - the operation tables of the protocol pages (`/docs/ogc/protocols/ogc-wfs|wmts|csw`): names, supported versions, "Supported" and the bindings of CSW;
@@ -455,16 +456,89 @@ function mineOgcTable(corpus: CorpusLike): OgcTable {
   return { services };
 }
 
+/**
+ * What the OGC standards require of every WMTS, WFS and CSW endpoint: the operations and the key-value parameters the check is mostly used for.
+ * They come from the standards, not the docs, so a mined table without one of them means the pages could not be read (a restructured table,
+ * a moved page), not that the services changed. Parameters count when listed at all: whether one is required is read from the docs.
+ */
+const MANDATORY: { service: OgcServiceName; operations: { name: string; params: string[] }[] }[] = [
+  {
+    service: 'WMTS',
+    operations: [
+      { name: 'GetCapabilities', params: [] },
+      { name: 'GetTile', params: ['Layer', 'Style', 'Format', 'TileMatrixSet', 'TileMatrix', 'TileRow', 'TileCol'] },
+    ],
+  },
+  {
+    service: 'WFS',
+    operations: [
+      { name: 'GetCapabilities', params: [] },
+      { name: 'GetFeature', params: ['typeNames'] },
+    ],
+  },
+  {
+    service: 'CSW',
+    operations: [
+      { name: 'GetCapabilities', params: [] },
+      { name: 'GetRecords', params: [] },
+    ],
+  },
+];
+
+const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+/** Why the check cannot rely on `table`, or nothing when it can. */
+function ogcTableProblem(table: OgcTable): string | undefined {
+  for (const { service: name, operations } of MANDATORY) {
+    const service = table.services.find((candidate) => candidate.service === name);
+    if (service === undefined) {
+      return `no ${name} service`;
+    }
+    // without the protocol page's tables, WFS loses its parameter table and problems would cite no page
+    if (service.page === '') {
+      return `no operation table on the ${name} protocol page`;
+    }
+    for (const { name: operationName, params } of operations) {
+      const operation = service.operations.find((candidate) => sameName(candidate.name, operationName));
+      if (operation === undefined) {
+        return `no ${name} ${operationName} operation`;
+      }
+      const missing = params.find(
+        (param) => !operation.params.some((listed) => [listed.name, ...(listed.aliases ?? [])].some((documented) => sameName(documented, param)))
+      );
+      if (missing !== undefined) {
+        return `no ${missing} parameter in ${name} ${operationName}`;
+      }
+    }
+  }
+  return undefined;
+}
+
+/** The table mined from `corpus`, or the checked-in `OGC_TABLE` and the reason when mining throws or gives a table that fails `ogcTableProblem`. */
+function mineOgcTableOrFallback(corpus: CorpusLike): { table: OgcTable; fallbackReason?: string } {
+  let mined: OgcTable;
+  try {
+    mined = mineOgcTable(corpus);
+  } catch (error) {
+    return { table: OGC_TABLE, fallbackReason: `mining threw ${error instanceof Error ? error.name : typeof error}` };
+  }
+  const problem = ogcTableProblem(mined);
+  return problem === undefined ? { table: mined } : { table: OGC_TABLE, fallbackReason: problem };
+}
+
 /** The source of `ogcTable.ts`, with the provenance comment. Run through prettier after writing. */
 function renderOgcTable(table: OgcTable, provenance: { corpusVersion?: string }): string {
   return `/**
- * The key-value parameters the docs list for WMTS, WFS and CSW (MAPCO-12503). GENERATED, do not edit by hand.
+ * Fallback OGC key-value parameter table for WMTS, WFS and CSW. GENERATED, do not edit by hand.
  *
- * Mined from the Corpus${provenance.corpusVersion !== undefined ? ` (version ${provenance.corpusVersion})` : ''} by \`mineOgcTable\` (\`ogcMine.ts\`) from the pages
+ * The engine mines the table from each Corpus version it loads and uses this one only when that fails or the mined table lacks what the OGC
+ * standards require (\`mineOgcTableOrFallback\` in \`ogcMine.ts\`, which logs a warning).
+ *
+ * Mined by \`mineOgcTable\` from the Corpus${provenance.corpusVersion !== undefined ? ` (version ${provenance.corpusVersion})` : ''} slice of the pages
  * \`/docs/ogc/protocols/ogc-wfs\`, \`/docs/ogc/protocols/ogc-wmts\`, \`/docs/ogc/protocols/ogc-csw/ogc-csw\` (operation and parameter tables),
  * the key-value requests written in code blocks of the Raster map service, Layer parts, Vector query and CSW example pages, and the sentences that say
- * the MapColonies WFS and WMTS services are read-only. \`tests/unit/requestCheck/ogcTable.spec.ts\` mines the Corpus again and compares; to regenerate after the
- * docs change run \`UPDATE_OGC_TABLE=1 npx vitest run --project unit tests/unit/requestCheck/ogcTable.spec.ts\` and then \`npx prettier --write src/requestCheck/ogcTable.ts\`.
+ * the MapColonies WFS and WMTS services are read-only (\`tests/unit/requestCheck/fixtures/rules-corpus-slice.json\`). To regenerate from the slice run
+ * \`UPDATE_OGC_TABLE=1 npx vitest run --project unit tests/unit/requestCheck/ogcTable.spec.ts\` and then \`npx prettier --write src/requestCheck/ogcTable.ts\`.
  *
  * Provenance of each entry: \`source: 'table'\` is a parameter table, \`'example'\` a key-value example (a parameter is required when every example of the operation
  * has it), \`listed\` says which of the two an operation's parameters come from. \`kind\` is read from the parameter's description.
@@ -477,5 +551,16 @@ export { OGC_TABLE };
 `;
 }
 
-export { mineOgcTable, extractKvpExamples, renderOgcTable, joinQueryLines, normalizeRequestText, isPlaceholder, SERVICES, CREDENTIAL_PARAM };
+export {
+  mineOgcTable,
+  mineOgcTableOrFallback,
+  ogcTableProblem,
+  extractKvpExamples,
+  renderOgcTable,
+  joinQueryLines,
+  normalizeRequestText,
+  isPlaceholder,
+  SERVICES,
+  CREDENTIAL_PARAM,
+};
 export type { RawExample };
