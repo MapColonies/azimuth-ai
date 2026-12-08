@@ -2,6 +2,7 @@ import type { Logger } from '@map-colonies/js-logger';
 import { inject, injectable } from 'tsyringe';
 import { SERVICES } from '@common/constants';
 import type { ConfigType } from '@common/config';
+import { findHost, hostMatcher, type HostMatcher } from '@common/hosts';
 import { packGroup, type Chunk, type ChunkGroup, type ChunkingOptions } from '@src/corpus/chunking/chunker';
 import type { TokenCounter } from '@src/corpus/chunking/textSplitter';
 import type { AzimuthCorpus } from '@src/corpus/types';
@@ -10,7 +11,7 @@ import { findCredential } from './credentialScan';
 import { parseWorkedExamples, type ParsedExample, type ParsedFile } from './parse';
 import { SeedOverlapChecker } from './seedOverlap';
 import type { SeedSetSource, WorkedExamplesSource } from './sources';
-import type { LinkTarget, Rejection, SeedSetData, WorkedExamplesFile } from './types';
+import { WORKED_EXAMPLE_HEADER_PREFIX, type LinkTarget, type Rejection, type SeedSetData, type WorkedExamplesFile } from './types';
 
 /** The Worked examples file, fetched and parsed, and the Seed set it is checked against. Their hashes are part of the ingestion fingerprint. */
 interface WorkedExamplesInput {
@@ -70,7 +71,7 @@ function exampleChunks(example: ParsedExample, target: LinkTarget, counter: Toke
     title: target.title,
     section: target.section,
     kind: 'worked_example',
-    header: `Reviewed fix (Worked example) > ${oneLine(example.question)}`,
+    header: `${WORKED_EXAMPLE_HEADER_PREFIX}${oneLine(example.question)}`,
     units: [{ text: example.verifiedFix, isCode: false }],
   };
   return packGroup(group, counter, options);
@@ -78,18 +79,22 @@ function exampleChunks(example: ParsedExample, target: LinkTarget, counter: Toke
 
 /**
  * Loads and vets the Worked examples. An example is ingested only when it is reviewed, carries no credential (the
- * redaction library finds nothing to remove in its question and fix), links to a page (and heading) of the active Corpus, and does not
+ * redaction library finds nothing to remove in its question and fix) and no internal host, links to a page (and heading) of the active Corpus, and does not
  * overlap a Seed set question (when `AZIMUTH_SEED_SET` is set). Every rejection is logged by id and reason, never with the text.
  */
 @injectable()
 class WorkedExamplesService {
+  private readonly isInternalHost: HostMatcher;
+
   public constructor(
     @inject(SERVICES.LOGGER) private readonly logger: Logger,
     @inject(SERVICES.CONFIG) private readonly config: ConfigType,
     @inject(SERVICES.EMBEDDER) private readonly embedder: Embedder,
     @inject(SERVICES.WORKED_EXAMPLES_SOURCE) private readonly source: WorkedExamplesSource,
     @inject(SERVICES.SEED_SET_SOURCE) private readonly seedSetSource: SeedSetSource
-  ) {}
+  ) {
+    this.isInternalHost = hostMatcher(config.get('services.outputGuard.internalHostPatterns'));
+  }
 
   /**
    * Fetches and parses the file, and reads the Seed set. `undefined` when no location is configured.
@@ -136,7 +141,7 @@ class WorkedExamplesService {
     return { chunks, report };
   }
 
-  /** Reviewed, no credential, page and heading in the Corpus: the checks that need no embedding. */
+  /** Reviewed, no credential, no internal host, page and heading in the Corpus: the checks that need no embedding. */
   private cheapChecks(example: ParsedExample, targets: ReturnType<typeof linkTargets>): { target: LinkTarget } | { rejection: Rejection } {
     const reject = (reason: Rejection['reason'], detail: string): { rejection: Rejection } => ({
       rejection: { id: example.id, line: example.line, reason, detail },
@@ -149,6 +154,11 @@ class WorkedExamplesService {
       const finding = findCredential(example[field]);
       if (finding !== undefined) {
         return reject('credential', `"${field}" looks like it has a credential (${CREDENTIAL_FINDINGS[finding]})`);
+      }
+    }
+    for (const field of ['question', 'verifiedFix'] as const) {
+      if (findHost(example[field], this.isInternalHost) !== undefined) {
+        return reject('internal_host', `"${field}" names an internal host (services.outputGuard.internalHostPatterns)`);
       }
     }
     const page = targets.get(example.linkedPath);

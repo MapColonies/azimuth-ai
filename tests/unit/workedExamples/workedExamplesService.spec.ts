@@ -82,6 +82,36 @@ describe('WorkedExamplesService', function () {
     expect(chunks).toHaveLength(2);
   });
 
+  it.each([
+    ['a host under an internal domain in the question', { question: 'Why does http://dem.corp.internal/points fail?' }, 'question'],
+    ['a cluster service in the fix', { verifiedFix: 'Call elevation.geo.svc.cluster.local:8080 from inside.' }, 'verifiedFix'],
+    ['a private IP in the fix', { verifiedFix: 'The service answers on 10.20.30.40.' }, 'verifiedFix'],
+    ['localhost in the question', { question: 'My localhost:8080 elevation proxy fails' }, 'question'],
+  ])('should reject an example with %s as internal_host, without quoting it', async function (_name, overrides, field) {
+    const { service: instance, logs } = service();
+
+    const { chunks, report } = await instance.build(input(jsonl(example(overrides))), corpus(), wordCounter, CHUNKING);
+
+    expect(chunks).toEqual([]);
+    expect(report.rejected).toEqual([
+      expect.objectContaining({ id: 'ex-1', reason: 'internal_host', detail: expect.stringContaining(`"${field}"`) as string }),
+    ]);
+    expect(logs.text()).not.toMatch(/corp\.internal|svc\.cluster|10\.20\.30\.40|localhost:8080/);
+  });
+
+  it('should keep an example that names public and example hosts only', async function () {
+    const { service: instance } = service();
+
+    const { report } = await instance.build(
+      input(jsonl(example({ verifiedFix: 'Send it to https://dem.example.test/points, see http://www.opengis.net/wmts/1.0 too.' }))),
+      corpus(),
+      wordCounter,
+      CHUNKING
+    );
+
+    expect(report.accepted).toEqual(['ex-1']);
+  });
+
   it('should store a chunk at the linked page, with its title and section, and a context line that marks a reviewed fix', async function () {
     const { service: instance } = service();
 

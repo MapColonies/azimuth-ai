@@ -36,7 +36,7 @@ export interface WorkedExample {
 
 /** Why an example was not ingested. The id and the reason are logged, never the text of the example. */
 export type RejectionReason =
-  'invalid_format' | 'duplicate_id' | 'not_reviewed' | 'credential' | 'unknown_page' | 'unknown_anchor' | 'seed_set_overlap';
+  'invalid_format' | 'duplicate_id' | 'not_reviewed' | 'credential' | 'internal_host' | 'unknown_page' | 'unknown_anchor' | 'seed_set_overlap';
 
 export interface Rejection {
   /** The example's id; absent when the entry has none (then `line` says where it is). */
