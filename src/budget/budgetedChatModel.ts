@@ -10,9 +10,9 @@ function estimateTokens(chars: number): number {
 
 /**
  * Counts the tokens of every call of the wrapped model against the daily budget, so no caller (answer, rewrite, future adapters)
- * can forget to. The usage the provider reports is recorded as it arrives. A call that got going but never reported usage (the
- * client left mid-answer, the provider sends none) is counted from an estimate of the text sizes instead, so it is not free. A call
- * that produced nothing (every model failed before its first token) costs nothing.
+ * can forget to. Every usage the provider reports is recorded as it arrives, one per attempt, so a fallback attempt that was billed
+ * but sent no text counts too. An answer that got going but never reported usage (the client left mid-answer, the provider sends
+ * none) is counted from an estimate of the text sizes instead, so it is not free. Attempts that failed without a usage cost nothing.
  *
  * A failure to record is logged and never fails the answer.
  */
@@ -25,7 +25,7 @@ class BudgetedChatModel implements ChatModel {
 
   public async *stream(messages: readonly ChatMessage[], options?: ChatStreamOptions): AsyncGenerator<ChatModelEvent> {
     let started = false;
-    let recorded = false;
+    let answerRecorded = false;
     let completionChars = 0;
     try {
       for await (const event of this.inner.stream(messages, options)) {
@@ -33,14 +33,14 @@ class BudgetedChatModel implements ChatModel {
           started = true;
         } else if (event.type === 'delta') {
           completionChars += event.text.length;
-        } else if (!recorded) {
-          recorded = true;
+        } else {
+          answerRecorded ||= started;
           await this.safeRecord(event.promptTokens, event.completionTokens, false);
         }
         yield event;
       }
     } finally {
-      if (started && !recorded) {
+      if (started && !answerRecorded) {
         const promptChars = messages.reduce((sum, message) => sum + message.content.length, 0);
         await this.safeRecord(estimateTokens(promptChars), estimateTokens(completionChars), true);
       }

@@ -3,6 +3,8 @@ import { initConfig } from '@common/config';
 import { buildAnswerMessages } from '@src/answering/prompt';
 import { LlmUnavailableError, type ChatModel, type ChatModelEvent } from '@src/llm/chatModel';
 import { OpenAiChatModel } from '@src/llm/openAiChatModel';
+import { BudgetedChatModel } from '@src/budget/budgetedChatModel';
+import type { LlmUsage, UsageRecorder } from '@src/budget/budgetService';
 import { startFakeLlm, type FakeLlm } from '../helpers/engine';
 
 const MESSAGES = buildAnswerMessages('How?', [
@@ -65,6 +67,24 @@ describe('OpenAiChatModel', function () {
     const events = await collect(llm.chatModel({ model: 'fake-429', fallbackModels: ['fake-500', 'fake-hang', 'fake-model'], timeoutMs: 300 }));
 
     expect(events[0]).toEqual({ type: 'start', model: 'fake-model' });
+  });
+
+  it('should report the usage of an attempt that sent no text before falling back, and count it against the budget', async function () {
+    const usages: LlmUsage[] = [];
+    const recorder: UsageRecorder = {
+      record: async (usage) => {
+        usages.push(usage);
+        return Promise.resolve();
+      },
+    };
+    const model = new BudgetedChatModel(llm.chatModel({ model: 'fake-empty', fallbackModels: ['fake-model'] }), recorder);
+
+    const events = await collect(model);
+
+    expect(events[0]).toMatchObject({ type: 'usage', model: 'fake-empty', completionTokens: expect.any(Number) as number });
+    expect(events[1]).toEqual({ type: 'start', model: 'fake-model' });
+    expect(usages).toHaveLength(2);
+    expect(usages.map((usage) => usage.estimated)).toEqual([false, false]);
   });
 
   it('should call beforeAttempt once per provider request, fallback attempts included, and let it refuse', async function () {

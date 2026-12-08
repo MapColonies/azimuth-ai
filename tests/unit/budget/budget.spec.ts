@@ -43,13 +43,38 @@ const MESSAGES = [{ role: 'user' as const, content: 'x'.repeat(400) }];
 const START: ChatModelEvent = { type: 'start', model: 'm' };
 
 describe('BudgetedChatModel', () => {
-  it('should pass every event through and record the usage the provider reports, once', async () => {
+  it('should pass every event through and record the usage the provider reports', async () => {
     const usage: ChatModelEvent = { type: 'usage', model: 'm', promptTokens: 120, completionTokens: 30 };
     const events = [START, { type: 'delta' as const, text: 'hi' }, usage];
     const rec = recorder();
 
     await expect(drain(new BudgetedChatModel(modelOf(events), rec).stream(MESSAGES))).resolves.toEqual(events);
     expect(rec.usages).toEqual([{ promptTokens: 120, completionTokens: 30, estimated: false }]);
+  });
+
+  it('should also record the usage of a fallback attempt that was billed but sent no text', async () => {
+    const empty: ChatModelEvent = { type: 'usage', model: 'reasoning', promptTokens: 80, completionTokens: 512 };
+    const usage: ChatModelEvent = { type: 'usage', model: 'm', promptTokens: 120, completionTokens: 30 };
+    const rec = recorder();
+
+    await drain(new BudgetedChatModel(modelOf([empty, START, { type: 'delta', text: 'hi' }, usage]), rec).stream(MESSAGES));
+
+    expect(rec.usages).toEqual([
+      { promptTokens: 80, completionTokens: 512, estimated: false },
+      { promptTokens: 120, completionTokens: 30, estimated: false },
+    ]);
+  });
+
+  it('should still estimate the answer when only an earlier, empty attempt reported usage', async () => {
+    const empty: ChatModelEvent = { type: 'usage', model: 'reasoning', promptTokens: 80, completionTokens: 512 };
+    const rec = recorder();
+
+    await drain(new BudgetedChatModel(modelOf([empty, START, { type: 'delta', text: 'y'.repeat(40) }]), rec).stream(MESSAGES));
+
+    expect(rec.usages).toEqual([
+      { promptTokens: 80, completionTokens: 512, estimated: false },
+      { promptTokens: 100, completionTokens: 10, estimated: true },
+    ]);
   });
 
   it('should count a call that started but reported no usage from an estimate of the text sizes', async () => {

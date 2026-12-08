@@ -134,7 +134,7 @@ class OpenAiChatModel implements ChatModel {
 
       let started = false;
       // OpenAI sends the usage once, in the last chunk; Gemini's compatible API repeats the running total on every chunk. Either way
-      // the last one seen is the call's total, so callers get exactly one usage event, after the answer.
+      // the last one seen is the attempt's total, so callers get one usage event per attempt.
       let usage: { model: string; promptTokens: number; completionTokens: number } | undefined;
       for await (const chunk of stream) {
         const text = chunk.choices[0]?.delta.content;
@@ -153,11 +153,12 @@ class OpenAiChatModel implements ChatModel {
       if (controller.signal.aborted) {
         throw abortReasonOf(controller.signal);
       }
-      if (!started) {
-        throw new EmptyCompletionError();
-      }
       if (usage !== undefined) {
         yield { type: 'usage', ...usage };
+      }
+      // a reasoning model can spend all of max_tokens before any text: billed (the usage above), but no answer
+      if (!started) {
+        throw new EmptyCompletionError();
       }
     } catch (error) {
       // the SDK surfaces our own abort as a generic abort error; report the timeout instead

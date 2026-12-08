@@ -14,6 +14,7 @@
  * lists the problems of the check, or says the request matches the docs, and writes no request. Models named `fake-429`
  * and `fake-500` fail with that status and `fake-hang` never answers, to exercise the engine's model fallback. `fake-running-usage`
  * answers like the default model but, like Gemini's OpenAI compatible API, sends the running usage total on every streamed chunk.
+ * `fake-empty` streams no text and stops at the length limit, then reports the usage, like a reasoning model that spent every token.
  *
  * Plain Node (it runs through Node's TypeScript type stripping): no dependencies, no TypeScript-only runtime syntax.
  */
@@ -55,6 +56,7 @@ interface ChatRequestBody {
   stream?: boolean;
   messages?: { role: string; content: unknown }[];
   stream_options?: { include_usage?: boolean };
+  max_tokens?: number;
 }
 
 function contentText(content: unknown): string {
@@ -316,11 +318,13 @@ async function handleCompletion(req: IncomingMessage, res: ServerResponse, optio
   const messages = Array.isArray(body.messages) ? body.messages : [];
   const answer = isRewriteRequest(messages) ? fakeRewrite(messages) : fakeAnswer(messages);
   const promptChars = messages.reduce((total, message) => total + contentText(message.content).length, 0);
-  const tokens = tokenize(answer);
+  const empty = model === 'fake-empty';
+  const tokens = empty ? [] : tokenize(answer);
+  const completionTokens = empty ? (body.max_tokens ?? 1) : tokens.length;
   const usage = {
     prompt_tokens: Math.ceil(promptChars / CHARS_PER_TOKEN),
-    completion_tokens: tokens.length,
-    total_tokens: Math.ceil(promptChars / CHARS_PER_TOKEN) + tokens.length,
+    completion_tokens: completionTokens,
+    total_tokens: Math.ceil(promptChars / CHARS_PER_TOKEN) + completionTokens,
   };
   const id = `chatcmpl-fake-${Date.now()}`;
   const created = Math.floor(Date.now() / MS_PER_SECOND);
@@ -360,7 +364,7 @@ async function handleCompletion(req: IncomingMessage, res: ServerResponse, optio
     send([{ index: 0, delta: { content: token }, finish_reason: null }], runningUsage);
     sent++;
   }
-  send([{ index: 0, delta: {}, finish_reason: 'stop' }]);
+  send([{ index: 0, delta: {}, finish_reason: empty ? 'length' : 'stop' }]);
   if (body.stream_options?.include_usage === true) {
     send([], { usage });
   }

@@ -7,7 +7,7 @@ export type ChatModelEvent =
   /** The first token of `model` arrived; from now on there is no fallback to another model. */
   | { type: 'start'; model: string }
   | { type: 'delta'; text: string }
-  /** The call's total token usage, once and last, when the provider reports it. */
+  /** An attempt's total token usage, when the provider reports it: last for the answering model, also for a fallback attempt that sent no text. */
   | { type: 'usage'; model: string; promptTokens: number; completionTokens: number };
 
 export interface ChatStreamOptions {
