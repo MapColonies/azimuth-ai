@@ -1,15 +1,17 @@
-import { describe, beforeAll, afterAll, it, expect, onTestFinished } from 'vitest';
+import { describe, beforeAll, afterAll, afterEach, it, expect, onTestFinished, vi } from 'vitest';
 import httpStatusCodes from 'http-status-codes';
 import request from 'supertest';
 import type { Application } from 'express';
 import type { Registry } from 'prom-client';
 import type { DependencyContainer } from 'tsyringe';
+import type { Logger } from '@map-colonies/js-logger';
 import { initConfig } from '@common/config';
 import { SERVICES } from '@common/constants';
 import { BudgetService } from '@src/budget/budgetService';
 import { CorpusIngestionService } from '@src/corpus/corpusIngestionService';
 import type { Clock } from '@src/limits/tokens';
 import type { ChatModel } from '@src/llm/chatModel';
+import { captureLogs, type LogCapture } from '../../helpers/captureLogs';
 import { HashingEmbedder, InMemoryCorpusFetcher, loadFixtureCorpus } from '../../helpers/fakes';
 import { parseSse, type ParsedSseEvent } from '../../helpers/sse';
 import { createMigratedSchema, type TestSchema } from '../helpers/db';
@@ -52,10 +54,11 @@ describe('limits and budget', function () {
   // every engine below is one replica: its own container, one shared database
   async function engine(
     config: Record<string, unknown> = {},
-    options: { clock?: Clock; llm?: FakeLlm } = {}
+    options: { clock?: Clock; llm?: FakeLlm; logger?: Logger } = {}
   ): Promise<{ app: Application; container: DependencyContainer }> {
     return buildEngine({
       pool: schema.pool,
+      logger: options.logger,
       fetcher: new InMemoryCorpusFetcher(loadFixtureCorpus()),
       embedder: new HashingEmbedder(),
       chatModel: (options.llm ?? llm).chatModel(),
@@ -84,9 +87,23 @@ describe('limits and budget', function () {
 
   describe('per client IP rate limit', function () {
     const limited = { 'services.limits.ipRateLimit': { windowMs: 60_000, maxRequests: 3 } };
+    let logs: LogCapture;
+
+    async function limitedEngine(config: Record<string, unknown> = {}): Promise<Application> {
+      logs = captureLogs();
+      return (await engine({ ...limited, ...config }, { logger: logs.logger })).app;
+    }
+
+    // express-rate-limit logs its misconfiguration checks (codes ERR_ERL_*) instead of failing
+    afterEach(function () {
+      const misconfigurations = logs.lines().filter((line) => line.includes('ERR_ERL_'));
+      if (misconfigurations.length > 0) {
+        throw new Error(`express-rate-limit reported a misconfiguration:\n${misconfigurations.join('\n')}`);
+      }
+    });
 
     it('should answer 429 rate_limited as JSON with Retry-After once a client is over the limit', async function () {
-      const { app } = await engine(limited);
+      const app = await limitedEngine();
       const router = { 'X-Forwarded-For': '198.51.100.1' };
       const statuses: number[] = [];
       for (let i = 0; i < 3; i++) {
@@ -107,7 +124,7 @@ describe('limits and budget', function () {
     });
 
     it('should count another client separately', async function () {
-      const { app } = await engine(limited);
+      const app = await limitedEngine();
       for (let i = 0; i < 4; i++) {
         await post(app, { message: CHEAP_QUESTION }, { 'X-Forwarded-For': '198.51.100.1' });
       }
@@ -116,7 +133,7 @@ describe('limits and budget', function () {
     });
 
     it('should not let a client escape the limit by writing its own X-Forwarded-For values', async function () {
-      const { app } = await engine(limited);
+      const app = await limitedEngine();
       // the router appends the real address (203.0.113.77) to whatever the client sent, so only the right-most entry counts
       const statuses: number[] = [];
       for (let i = 0; i < 5; i++) {
@@ -127,7 +144,7 @@ describe('limits and budget', function () {
     });
 
     it('should not let a client hide behind a spoofed header sent as several header lines', async function () {
-      const { app } = await engine(limited);
+      const app = await limitedEngine();
       const statuses: number[] = [];
       for (let i = 0; i < 4; i++) {
         const response = await request(app)
@@ -141,8 +158,53 @@ describe('limits and budget', function () {
       expect(statuses).toEqual([200, 200, 200, 429]);
     });
 
+    it('should take the entry exactly the trusted hop count from the right', async function () {
+      // client -> load balancer -> router -> engine: the router appended the load balancer, which appended the client
+      const app = await limitedEngine({ 'services.limits.trustedProxyHops': 2 });
+      const statuses: number[] = [];
+      for (let i = 0; i < 4; i++) {
+        statuses.push((await post(app, { message: CHEAP_QUESTION }, { 'X-Forwarded-For': `10.2.2.${i}, 203.0.113.80, 192.0.2.${i}` })).status);
+      }
+
+      expect(statuses).toEqual([200, 200, 200, 429]);
+    });
+
+    it('should take the left-most entry of a header shorter than the trusted hop count', async function () {
+      const app = await limitedEngine({ 'services.limits.trustedProxyHops': 3 });
+      for (let i = 0; i < 3; i++) {
+        await post(app, { message: CHEAP_QUESTION }, { 'X-Forwarded-For': `203.0.113.81, 192.0.2.${i}` });
+      }
+
+      expect((await post(app, { message: CHEAP_QUESTION }, { 'X-Forwarded-For': '203.0.113.81, 192.0.2.9' })).status).toBe(
+        httpStatusCodes.TOO_MANY_REQUESTS
+      );
+      expect((await post(app, { message: CHEAP_QUESTION }, { 'X-Forwarded-For': '203.0.113.82, 192.0.2.9' })).status).toBe(httpStatusCodes.OK);
+    });
+
+    it('should count an IPv6 client by its /64, so rotating the host part is no escape', async function () {
+      const app = await limitedEngine();
+      const statuses: number[] = [];
+      for (const host of ['1:2:3:4', 'ffff::9', 'a::', '5:6:7:8']) {
+        statuses.push((await post(app, { message: CHEAP_QUESTION }, { 'X-Forwarded-For': `2001:db8:aaaa:bbbb:${host}` })).status);
+      }
+      const otherPrefix = await post(app, { message: CHEAP_QUESTION }, { 'X-Forwarded-For': '2001:db8:aaaa:bbbc::1' });
+
+      expect(statuses).toEqual([200, 200, 200, 429]);
+      expect(otherPrefix.status).toBe(httpStatusCodes.OK);
+    });
+
+    it('should count an IPv4-mapped IPv6 address as the IPv4 address', async function () {
+      const app = await limitedEngine();
+      const statuses: number[] = [];
+      for (const address of ['203.0.113.90', '::ffff:203.0.113.90', '203.0.113.90', '::ffff:203.0.113.90']) {
+        statuses.push((await post(app, { message: CHEAP_QUESTION }, { 'X-Forwarded-For': address })).status);
+      }
+
+      expect(statuses).toEqual([200, 200, 200, 429]);
+    });
+
     it('should ignore X-Forwarded-For entirely with zero trusted hops, counting the socket peer', async function () {
-      const { app } = await engine({ ...limited, 'services.limits.trustedProxyHops': 0 });
+      const app = await limitedEngine({ 'services.limits.trustedProxyHops': 0 });
       const statuses: number[] = [];
       for (let i = 0; i < 4; i++) {
         statuses.push((await post(app, { message: CHEAP_QUESTION }, { 'X-Forwarded-For': `198.51.100.${i}` })).status);
@@ -152,7 +214,7 @@ describe('limits and budget', function () {
     });
 
     it('should fall back to the socket peer without the header, and not count preflights', async function () {
-      const { app } = await engine(limited);
+      const app = await limitedEngine();
       for (let i = 0; i < 5; i++) {
         await request(app).options('/v1/chat').set('Origin', ALLOWED_ORIGIN).set('Access-Control-Request-Method', 'POST');
       }
@@ -165,16 +227,23 @@ describe('limits and budget', function () {
     });
 
     it('should start a new window when the old one is over', async function () {
-      const clock = movableClock('2026-04-01T10:00:00Z');
-      const { app } = await engine(limited, { clock });
+      // only Date is faked: the limiter reads Date.now, while I/O timers keep running
+      vi.useFakeTimers({ toFake: ['Date'] });
+      onTestFinished(() => void vi.useRealTimers());
+      vi.setSystemTime(new Date('2026-04-01T10:00:00Z'));
+      const app = await limitedEngine();
       const router = { 'X-Forwarded-For': '198.51.100.9' };
       for (let i = 0; i < 4; i++) {
         await post(app, { message: CHEAP_QUESTION }, router);
       }
 
-      expect((await post(app, { message: CHEAP_QUESTION }, router)).status).toBe(httpStatusCodes.TOO_MANY_REQUESTS);
+      vi.setSystemTime(new Date('2026-04-01T10:00:59.500Z'));
+      const late = await post(app, { message: CHEAP_QUESTION }, router);
 
-      clock.set('2026-04-01T10:01:00Z');
+      expect(late.status).toBe(httpStatusCodes.TOO_MANY_REQUESTS);
+      expect(late.headers['retry-after']).toBe('1');
+
+      vi.setSystemTime(new Date('2026-04-01T10:01:00Z'));
 
       expect((await post(app, { message: CHEAP_QUESTION }, router)).status).toBe(httpStatusCodes.OK);
     });

@@ -31,10 +31,9 @@ import { redactCredentials } from './redaction';
 import type { InputSanitizer } from './answering/inputSanitizer';
 import { BudgetService } from './budget/budgetService';
 import { AnswerGuard } from './limits/answerGuard';
-import { IpRateLimiter } from './limits/ipRateLimiter';
 import { ipRateLimitMiddleware } from './limits/ipRateLimitMiddleware';
 import { LimitsMetrics } from './limits/limitsMetrics';
-import { LIMITS_SERVICES, systemClock, type Clock } from './limits/tokens';
+import { LIMITS_SERVICES, systemClock } from './limits/tokens';
 import type { ChatModel } from './llm/chatModel';
 
 export interface RegisterOptions {
@@ -120,11 +119,8 @@ export const registerExternalValues = async (options?: RegisterOptions): Promise
     {
       token: LIMITS_SERVICES.IP_RATE_LIMIT_MIDDLEWARE,
       provider: {
-        useFactory: (c): RequestHandler => {
-          const config = c.resolve<ConfigType>(SERVICES.CONFIG);
-          const limiter = new IpRateLimiter(config.get('services.limits.ipRateLimit'), c.resolve<Clock>(LIMITS_SERVICES.CLOCK));
-          return ipRateLimitMiddleware(config, limiter, c.resolve(LimitsMetrics));
-        },
+        useFactory: (c): RequestHandler =>
+          ipRateLimitMiddleware(c.resolve<ConfigType>(SERVICES.CONFIG), c.resolve(LimitsMetrics), c.resolve<Logger>(SERVICES.LOGGER)),
       },
     },
     // the credential removal every incoming message goes through, once, at the start of AnswerService.answer

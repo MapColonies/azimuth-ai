@@ -471,7 +471,7 @@ const servicesSchema = {
           minimum: 0,
           default: 1,
           description:
-            'How many proxies in front of the engine add their peer to X-Forwarded-For (1: the OpenShift router). The client IP is the entry that many places from the right; the left-most entries are client controlled and never used. 0 ignores X-Forwarded-For and uses the socket address',
+            'How many proxies in front of the engine add their peer to X-Forwarded-For (1: the OpenShift router), set as the Express `trust proxy` hop count, so it decides req.ip app-wide. The client IP is the entry that many places from the right; the left-most entries are client controlled and never used. 0 ignores X-Forwarded-For and uses the socket address',
           'x-env-value': 'LIMITS_TRUSTED_PROXY_HOPS',
         },
         ipRateLimit: {

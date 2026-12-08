@@ -59,6 +59,9 @@ export class ServerBuilder {
   }
 
   private registerPreRoutesMiddleware(): void {
+    // a hop count, never `true`: req.ip is then the X-Forwarded-For entry the outermost trusted proxy appended, and the entries to
+    // its left, which the client wrote, are never used
+    this.serverInstance.set('trust proxy', this.config.get('services.limits.trustedProxyHops'));
     this.serverInstance.use(collectMetricsExpressMiddleware({ registry: this.metricsRegistry }));
     this.serverInstance.use(httpLogger({ logger: this.logger, ignorePaths: ['/metrics'], ...accessLogOptions }));
 

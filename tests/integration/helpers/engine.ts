@@ -41,7 +41,7 @@ interface EngineDependencies {
   workedExamples?: WorkedExamplesSource;
   /** Replaces the Seed set source (none by default). */
   seedSet?: SeedSetSource;
-  /** The clock of the budget and the per IP limit, to move through UTC days. */
+  /** The clock of the daily budget, to move through UTC days. */
   clock?: Clock;
 }
 
