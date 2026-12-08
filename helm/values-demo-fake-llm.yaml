@@ -1,0 +1,12 @@
+# DEMO ONLY, layered after the environment values: runs scripts/fake-llm as a sidecar, so every answer is canned. The chart refuses it in
+# production. Remove it once a real LLM key is in the Secret.
+fakeLlm:
+  enabled: true
+
+# the fake LLM replaces these, and the chart rejects them next to fakeLlm.enabled
+llm:
+  baseUrl: ''
+  model: ''
+  fallbackModels: []
+  secret:
+    name: ''

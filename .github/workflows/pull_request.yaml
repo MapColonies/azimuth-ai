@@ -22,6 +22,20 @@ jobs:
     steps:
       - name: Check out TS Project Git repository
         uses: actions/checkout@v7
+        with:
+          # the migrations check diffs against the PR base
+          fetch-depth: 0
+
+      - name: Refuse edits to existing migrations
+        # applied migrations are not checksummed: a change must be a new migration
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --diff-filter=MDR --name-only "origin/$BASE_REF...HEAD" -- migrations/)
+          if [ -n "$changed" ]; then
+            echo "::error::existing migrations were modified, deleted or renamed, add a new migration instead: $changed"
+            exit 1
+          fi
 
       - name: Init Nodejs
         uses: MapColonies/shared-workflows/actions/init-npm@init-npm-v1
@@ -77,6 +91,9 @@ jobs:
   tests:
     name: Run Tests
     runs-on: ubuntu-latest
+    env:
+      # the chart tests need the chart dependency from the private registry; Dependabot and fork PRs get no secrets
+      HAS_REGISTRY: ${{ github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
     strategy:
       matrix:
         node: [24.x]
@@ -89,7 +106,28 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
 
+      - name: Start Postgres with pgvector for the integration tests
+        run: docker compose up -d --wait
+
+      - name: Set up Helm
+        if: env.HAS_REGISTRY == 'true'
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+
+      - name: Build the chart dependency
+        if: env.HAS_REGISTRY == 'true'
+        env:
+          ACR_URL: ${{ secrets.ACR_URL }}
+          ACR_USER: ${{ secrets.ACR_PUSH_USER }}
+          ACR_TOKEN: ${{ secrets.ACR_PUSH_TOKEN }}
+        run: |
+          echo "$ACR_TOKEN" | helm registry login "$ACR_URL" --username "$ACR_USER" --password-stdin
+          helm dependency build helm
+
       - name: Run tests
+        env:
+          REQUIRE_HELM_TESTS: ${{ env.HAS_REGISTRY }}
         run: npm run test
 
       - uses: actions/upload-artifact@v7
