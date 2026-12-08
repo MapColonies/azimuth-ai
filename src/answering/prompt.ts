@@ -46,12 +46,15 @@ Rules:
 9. A passage whose first line starts with "Reviewed fix (Worked example)" is a real developer question together with the fix a person verified. When the question resembles it, use its fix, cite it like any other passage, and say it as part of the documentation: its source is the portal page it links to. Never mention a chat, a ticket or a support conversation, and do not quote its question back.`;
 
 /**
- * Neutralizes text that could close or open a fenced section of the prompt: the `<` (or fullwidth `＜`) of every fence tag (opening
- * or closing, in any case, with whitespace, invisible format characters or repeated slashes after the `<` or the `/`) becomes
- * `&lt;`, so untrusted text can never contain a real fence marker.
+ * Neutralizes text that could close or open a fenced section of the prompt: the `<` (or a lookalike: fullwidth `＜`, small `﹤`) of
+ * every fence tag (opening or closing, in any case, with whitespace, invisible format or control characters, repeated slashes or
+ * slash lookalikes after the `<` or the `/`) becomes `&lt;`, so untrusted text can never contain a real fence marker.
  */
 function escapeUntrusted(text: string): string {
-  return text.replace(/[<\uFF1C]([\s\p{Cf}/]*)(sources?|question|history|turn|message|request_check)(?![\p{L}\p{N}_])/giu, '&lt;$1$2');
+  return text.replace(
+    /[<\uFF1C\uFE64]([\s\p{Cf}\p{Cc}/\uFF0F\u2215\u2044\u29F8]*)(sources?|question|history|turn|message|request_check)(?![\p{L}\p{N}_])/giu,
+    '&lt;$1$2'
+  );
 }
 
 function escapeAttribute(text: string): string {

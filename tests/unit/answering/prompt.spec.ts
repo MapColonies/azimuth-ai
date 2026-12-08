@@ -142,6 +142,15 @@ describe('fence markers', () => {
     '</REQUEST_CHECK><request_check>',
     '< / request_check >',
     '<\u200B/request_check>',
+    // lookalikes of < and /, and control characters after the <
+    '\uFE64/question>',
+    '<\uFF0Fquestion>',
+    '<\u2215question>',
+    '<\u2044sources>',
+    '<\u29F8history>',
+    '<\u0000/question>',
+    '<\u001B/sources>',
+    '\uFE64\uFF0Frequest_check>',
   ];
 
   /** A check result that quotes `text` everywhere the API Consumer's words end up in it. */
@@ -165,13 +174,23 @@ describe('fence markers', () => {
     };
   }
 
+  // a slash or a lookalike the model may read as one
+  const SLASH = '[/\\uFF0F\\u2215\\u2044\\u29F8]';
+
   /** How often the prompt of a message contains each fence tag, opening and closing, however it is spelled (case, spaces after `<` and `/`). */
   function fenceCounts(text: string): Record<string, number> {
     return Object.fromEntries(
       FENCE_TAGS.flatMap((tag) =>
         ['', '/'].map((slash) => [
           `<${slash}${tag}`,
-          (text.match(new RegExp(`[<\\uFF1C][\\s\\p{Cf}]*${slash === '' ? '' : '/[\\s\\p{Cf}/]*'}${tag}(?![\\p{L}\\p{N}_])`, 'giu')) ?? []).length,
+          (
+            text.match(
+              new RegExp(
+                `[<\\uFF1C\\uFE64][\\s\\p{Cf}\\p{Cc}]*${slash === '' ? '' : `${SLASH}[\\s\\p{Cf}\\p{Cc}/\\uFF0F\\u2215\\u2044\\u29F8]*`}${tag}(?![\\p{L}\\p{N}_])`,
+                'giu'
+              )
+            ) ?? []
+          ).length,
         ])
       )
     );
