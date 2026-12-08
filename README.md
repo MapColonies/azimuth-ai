@@ -105,7 +105,9 @@ To add a key: add it to `servicesSchema` in `src/common/schema.ts` (with `x-env-
 
 ## Database and migrations
 
-The engine uses `pg` through a pool registered in the tsyringe container (`SERVICES.PG_POOL`). At startup (unless `db.runMigrations` is false) it applies the SQL files of `migrations/` in name order (`NNNN_name.sql`), each in its own transaction, under a Postgres advisory lock so replicas do not race. Applied migrations are recorded with a checksum in `<schema>.schema_migrations`; editing an applied migration is an error, add a new one.
+The engine uses `pg` through a pool registered in the tsyringe container (`SERVICES.PG_POOL`). At startup (unless `db.runMigrations` is false) [node-pg-migrate](https://github.com/salsita/node-pg-migrate) applies the SQL files of `migrations/` (`NNNN_name.sql`, plain SQL, up only) in numeric order, each in its own transaction. Replicas wait on a Postgres advisory lock instead of racing, and a new migration that sorts before an applied one is refused. Applied migrations are recorded, without the `.sql` extension, in `<schema>.pgmigrations`.
+
+Applied migrations are not checksummed: never edit, delete or rename one, add a new one. The pull request workflow fails when a file of `migrations/` that exists on the base branch changes. A database migrated by the earlier hand-written runner (table `<schema>.schema_migrations`) needs a reset.
 
 **Migrations never `CREATE EXTENSION`.** The application role on the dev cluster cannot, and the extension is provisioned by the infra. `0001_baseline.sql` only asserts that `vector` is installed and fails the startup with an explicit message when it is not.
 
