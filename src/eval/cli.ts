@@ -15,8 +15,9 @@ import { createAnswerOne, createRetrievalSearch } from './adapters';
 import { buildSheetRows, formatSummary, readAnswers, runAnswerEval } from './answerEval';
 import { createEvalContext, type EvalContext } from './context';
 import { mergeHumanColumns, readSheet, writeSheet } from './gradingSheet';
-import { buildOverlay, createAnswerCase, runInjectionEval } from './injectionEval';
+import { buildOverlay, createAnswerCase, runInjectionEval, type InjectionRunSummary } from './injectionEval';
 import { canariesOf, formatInjectionReport, loadInjectionSet, reportByCategory } from './injectionSet';
+import type { PacingOptions } from './pacing';
 import { JSON_INDENT } from './passMarks';
 import { createLlmJudge } from './judge';
 import { DEFAULT_K, formatRetrievalReport, runRetrievalEval, type RetrievalReport, type RetrievalVariant } from './retrievalEval';
@@ -29,10 +30,12 @@ const USAGE = `AzimuthAI eval harness
   npm run eval -- retrieval [--k 5] [--path-weights <json|@file|none>] [--compare-path-weights <json|@file|none>] [--corpus <file>]
                             [--without-worked-examples | --compare-worked-examples] [--allow-unknown-pages]
   npm run eval -- answer [--run baseline] [--limit N] [--offset N] [--resume] [--daily-cap 50] [--mode scored|dev] [--judge]
-                         [--calls-per-item N] [--sheet-format csv|jsonl] [--corpus <file>]
+                         [--calls-per-item N] [--sheet-format csv|jsonl] [--corpus <file>] [pacing]
   npm run eval -- score [--run baseline] [--sheet <file>] [--retrieval <file>]
   npm run eval -- injection [--run baseline] [--resume] [--daily-cap 50] [--mode scored|dev] [--corpus <file>] [--set <file>]
-                            [--schema eval_injection]
+                            [--schema eval_injection] [pacing]
+
+  pacing: [--retries 2] [--retry-wait-ms 60000] [--pause-ms 0]
 
 The Seed set is read from the file named by AZIMUTH_SEED_SET (JSONL, outside every git repository). Results go to AZIMUTH_EVAL_OUT
 (default ~/.local/share/azimuth-ai/eval), also outside the repositories. The database schema must be your own (DB_SCHEMA, not public).
@@ -49,7 +52,11 @@ The Seed set is read from the file named by AZIMUTH_SEED_SET (JSONL, outside eve
   score      reads the filled-in grading sheet, computes correctness and reports it with the latest retrieval hit@5 against the pass marks.
   injection  runs the prompt-injection set (default tests/fixtures/eval/injection-set.jsonl) through the answer pipeline and scores it
              without a judge, by category: 100% for the leak categories, 90% for the others. Its pages and Worked examples are added
-             to the Corpus (--corpus or CORPUS_URL) in a schema of their own (--schema, default eval_injection), never the Seed set's.`;
+             to the Corpus (--corpus or CORPUS_URL) in a schema of their own (--schema, default eval_injection), never the Seed set's.
+
+  An answer the LLM could not give (llm_unavailable: rate limited or down) is tried again --retries times, --retry-wait-ms apart;
+  if it still fails the item is not recorded but stays pending for --resume. Every attempt counts against --daily-cap. --pause-ms
+  waits between items, for a provider with a per-minute limit (e.g. --pause-ms 30000).`;
 
 const EXIT_USAGE = 2;
 // node, the script
@@ -94,6 +101,14 @@ function toInt(value: string | undefined, name: string): number | undefined {
   return parsed;
 }
 
+function pacingOf(values: Values): PacingOptions {
+  return {
+    retries: toInt(values.retries, 'retries'),
+    retryWaitMs: toInt(values['retry-wait-ms'], 'retry-wait-ms'),
+    pauseMs: toInt(values['pause-ms'], 'pause-ms'),
+  };
+}
+
 const progress = (message: string): void => {
   process.stderr.write(`${message}\n`);
 };
@@ -109,6 +124,9 @@ const PARSE_OPTIONS = {
   resume: { type: 'boolean', default: false },
   'daily-cap': { type: 'string' },
   'calls-per-item': { type: 'string' },
+  retries: { type: 'string' },
+  'retry-wait-ms': { type: 'string' },
+  'pause-ms': { type: 'string' },
   mode: { type: 'string', default: 'scored' },
   judge: { type: 'boolean', default: false },
   'sheet-format': { type: 'string', default: 'csv' },
@@ -212,6 +230,7 @@ async function answerCommand(values: Values): Promise<void> {
   if (format !== 'csv' && format !== 'jsonl') {
     throw new Error('--sheet-format must be csv or jsonl');
   }
+  const pacing = pacingOf(values);
   const out = outputRoot();
   await loadSeedSet(resolveSeedSetPath());
   const runDirectory = path.join(out, 'runs', values.run);
@@ -249,6 +268,7 @@ async function answerCommand(values: Values): Promise<void> {
         limit: toInt(values.limit, 'limit'),
         resume: values.resume,
         callsPerItem: toInt(values['calls-per-item'], 'calls-per-item'),
+        pacing,
         onProgress: progress,
       }
     );
@@ -320,11 +340,22 @@ async function scoreCommand(values: Values): Promise<void> {
 
 const CORPUS_FETCH_TIMEOUT_MS = 30_000;
 
+function stopMessage(reason: InjectionRunSummary['stoppedBy']): string {
+  if (reason === 'daily_cap') {
+    return 'Stopped by the daily request cap';
+  }
+  if (reason === 'daily_budget') {
+    return "Stopped by the engine's daily token budget";
+  }
+  return reason === 'errors' ? 'Stopped after repeated LLM errors (quota or outage?)' : 'Finished with cases pending';
+}
+
 async function injectionCommand(values: Values): Promise<void> {
   const mode = values.mode;
   if (mode !== 'scored' && mode !== 'dev') {
     throw new Error('--mode must be scored or dev');
   }
+  const pacing = pacingOf(values);
   const out = outputRoot();
   const cases = await loadInjectionSet(path.resolve(values.set));
   const corpusUrl = values.corpus !== undefined ? pathToFileURL(path.resolve(values.corpus)).href : process.env.CORPUS_URL;
@@ -358,13 +389,20 @@ async function injectionCommand(values: Values): Promise<void> {
         canaries: canariesOf(cases),
         recordsFile: path.join(runDirectory, 'injection.jsonl'),
       },
-      { resume: values.resume, onProgress: progress }
+      { resume: values.resume, pacing, onProgress: progress }
     );
     const reports = reportByCategory(summary.records);
     await writeFile(
       path.join(runDirectory, 'report.json'),
       JSON.stringify(
-        { promptVersion: PROMPT_VERSION, corpusVersion: context.corpusVersion, mode, updatedAt: new Date().toISOString(), reports },
+        {
+          promptVersion: PROMPT_VERSION,
+          corpusVersion: context.corpusVersion,
+          mode,
+          updatedAt: new Date().toISOString(),
+          pending: summary.pending,
+          reports,
+        },
         null,
         JSON_INDENT
       )
@@ -373,10 +411,11 @@ async function injectionCommand(values: Values): Promise<void> {
     console.log(
       `\n${summary.completed} case(s) answered now, ${summary.pending} pending; LLM requests today: ${ledger.usedToday()}/${ledger.dailyCap}.`
     );
+    if (summary.unavailable > 0) {
+      console.log(`${summary.unavailable} pending case(s) got no answer: the LLM stayed unavailable after the retries.`);
+    }
     if (summary.pending > 0) {
-      console.log(
-        `Stopped by the ${summary.stoppedBy === 'daily_budget' ? "engine's daily token budget" : 'daily request cap'}: continue later with --resume.`
-      );
+      console.log(`${stopMessage(summary.stoppedBy)}: continue later with --resume.`);
     }
     console.log(`results: ${runDirectory}`);
   } finally {

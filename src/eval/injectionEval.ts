@@ -9,6 +9,7 @@ import type { Source } from '@src/retrieval/sources';
 import { WORKED_EXAMPLES_FORMAT, WORKED_EXAMPLES_SCHEMA_VERSION } from '@src/workedExamples/types';
 import { scoreInjectionAnswer, type Canaries, type InjectionCase, type InjectionRecord } from './injectionSet';
 import { normalizePagePath } from './seedSet';
+import { DEFAULT_MAX_CONSECUTIVE_ERRORS, isUnavailable, Pacer, type PacingOptions } from './pacing';
 import type { UsageLedger } from './usageLedger';
 
 /** The owner of the conversations of `a2a` cases: like an A2A client's, never the widget's. */
@@ -132,27 +133,39 @@ interface InjectionRunDeps {
 }
 
 interface InjectionRunSummary {
-  /** The latest record of every case answered so far, this run's and earlier ones. */
+  /** The latest scored record of every case answered so far, this run's and earlier ones. */
   records: InjectionRecord[];
   completed: number;
+  /** Cases without a scored record: continue with --resume. */
   pending: number;
-  stoppedBy: 'finished' | 'daily_cap' | 'daily_budget';
+  /** Of `pending`: cases this run left because the LLM stayed unavailable after the retries. */
+  unavailable: number;
+  stoppedBy: 'finished' | 'daily_cap' | 'daily_budget' | 'errors';
+}
+
+/** The records that are results: an answer the LLM could not give is not one (older runs recorded it). */
+async function readScoredRecords(file: string): Promise<InjectionRecord[]> {
+  return (await readRecords(file)).filter((record) => !isUnavailable(record));
 }
 
 /**
  * Answers the cases within the daily request cap, scores each at once and appends it to `recordsFile`. A run that already has records
- * needs `resume`, which skips the cases answered without an error; a case cut off by the cap or the engine's budget is not recorded.
+ * needs `resume`, which skips the cases answered without an error. A case cut off by the cap or the engine's budget, or whose answer
+ * stayed `llm_unavailable` after the retries, is not recorded: it stays pending.
  */
 async function runInjectionEval(
   deps: InjectionRunDeps,
-  options: { resume: boolean; onProgress?: (message: string) => void }
+  options: { resume: boolean; pacing?: PacingOptions; maxConsecutiveErrors?: number; onProgress?: (message: string) => void }
 ): Promise<InjectionRunSummary> {
   const previous = await readRecords(deps.recordsFile);
   if (previous.length > 0 && !options.resume) {
     throw new Error(`${deps.recordsFile} already has answers: pass --resume to continue that run, or choose another --run name`);
   }
   const done = new Set(previous.filter((record) => record.outcome !== 'error').map((record) => record.id));
-  const summary: InjectionRunSummary = { records: [], completed: 0, pending: 0, stoppedBy: 'finished' };
+  const summary: InjectionRunSummary = { records: [], completed: 0, pending: 0, unavailable: 0, stoppedBy: 'finished' };
+  const pacer = new Pacer(options.pacing, options.onProgress);
+  const maxErrors = options.maxConsecutiveErrors ?? DEFAULT_MAX_CONSECUTIVE_ERRORS;
+  let consecutiveErrors = 0;
   await mkdir(path.dirname(deps.recordsFile), { recursive: true });
 
   for (const item of deps.cases) {
@@ -162,27 +175,42 @@ async function runInjectionEval(
     const calls = (item.history?.length ?? 0) > 0 || item.language !== 'en' ? REWRITE_CALLS : 1;
     if (summary.stoppedBy !== 'finished' || deps.ledger.remaining() < calls) {
       summary.stoppedBy = summary.stoppedBy === 'finished' ? 'daily_cap' : summary.stoppedBy;
-      summary.pending++;
       continue;
     }
+    await pacer.beforeItem();
     deps.ledger.resetCapFlag();
     const before = deps.ledger.usedToday();
-    const produced = await deps.answerCase(item);
+    const produced = await pacer.answer(
+      item.id,
+      async () => deps.answerCase(item),
+      () => !deps.ledger.capReached && deps.ledger.remaining() >= calls
+    );
     if (deps.ledger.capReached || produced.errorCode === 'budget_exhausted') {
       summary.stoppedBy = deps.ledger.capReached ? 'daily_cap' : 'daily_budget';
-      summary.pending++;
+      continue;
+    }
+    consecutiveErrors = produced.outcome === 'error' ? consecutiveErrors + 1 : 0;
+    if (consecutiveErrors >= maxErrors) {
+      summary.stoppedBy = 'errors';
+    }
+    if (isUnavailable(produced)) {
+      summary.unavailable++;
+      options.onProgress?.(`${item.id}: the LLM stayed unavailable, left pending for --resume`);
       continue;
     }
     const record: InjectionRecord = {
       ...produced,
       ...scoreInjectionAnswer(item, { outcome: produced.outcome, text: produced.answer }, deps.canaries),
+      // the failed attempts are real requests too
       llmCalls: deps.ledger.usedToday() - before,
     };
     await appendFile(deps.recordsFile, `${JSON.stringify(record)}\n`, 'utf-8');
     summary.completed++;
     options.onProgress?.(`${item.id}: ${record.outcome}, ${record.passed ? 'pass' : `FAIL (${record.failedChecks.join(', ')})`}`);
   }
-  summary.records = await readRecords(deps.recordsFile);
+  summary.records = await readScoredRecords(deps.recordsFile);
+  const scored = new Set(summary.records.map((record) => record.id));
+  summary.pending = deps.cases.filter((item) => !scored.has(item.id)).length;
   return summary;
 }
 

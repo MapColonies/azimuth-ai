@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { AnswerOutcome } from '@src/answering/events';
 import type { Source } from '@src/retrieval/sources';
 import type { SheetRow } from './gradingSheet';
+import { DEFAULT_MAX_CONSECUTIVE_ERRORS, isUnavailable, Pacer, type PacingOptions } from './pacing';
 import type { SeedItem } from './seedSet';
 import type { UsageLedger } from './usageLedger';
 
@@ -81,6 +82,7 @@ interface AnswerEvalOptions {
   callsPerItem?: number;
   /** Stop after this many errors in a row (the provider is probably out of quota). */
   maxConsecutiveErrors?: number;
+  pacing?: PacingOptions;
   onProgress?: (message: string) => void;
 }
 
@@ -98,6 +100,8 @@ interface AnswerEvalSummary {
   alreadyDone: number;
   /** In the window, not answered yet (continue with --resume, tomorrow if the cap was reached). */
   pending: number;
+  /** Of `pending`: items this run left because the LLM stayed unavailable after the retries. */
+  unavailable: number;
   stoppedBy: StopReason;
   usedToday: number;
   remainingToday: number;
@@ -111,7 +115,6 @@ interface AnswerEvalDeps {
   answersFile: string;
 }
 
-const DEFAULT_MAX_CONSECUTIVE_ERRORS = 3;
 /** A non-English item also costs the rewrite request. */
 const NON_ENGLISH_CALLS = 2;
 
@@ -132,6 +135,7 @@ async function runAnswerEval(deps: AnswerEvalDeps, options: AnswerEvalOptions): 
     throw new Error(`${answersFile} already has answers: pass --resume to continue that run, or choose another --run name`);
   }
   const done = new Map(previous.filter((record) => record.outcome !== 'error').map((record) => [record.id, record]));
+  const pacer = new Pacer(options.pacing, options.onProgress);
 
   const offset = options.offset ?? 0;
   const window = items.slice(offset, options.limit !== undefined ? offset + options.limit : undefined);
@@ -142,6 +146,7 @@ async function runAnswerEval(deps: AnswerEvalDeps, options: AnswerEvalOptions): 
     rejudged: 0,
     alreadyDone: 0,
     pending: 0,
+    unavailable: 0,
     stoppedBy: 'finished',
     usedToday: ledger.usedToday(),
     remainingToday: ledger.remaining(),
@@ -157,6 +162,7 @@ async function runAnswerEval(deps: AnswerEvalDeps, options: AnswerEvalOptions): 
       }
       return;
     }
+    await pacer.beforeItem();
     ledger.resetCapFlag();
     const before = ledger.usedToday();
     const judged = await runJudge(record, item);
@@ -198,15 +204,21 @@ async function runAnswerEval(deps: AnswerEvalDeps, options: AnswerEvalOptions): 
       summary.pending++;
       continue;
     }
-    if (ledger.remaining() < callsNeeded(item, options, judge !== undefined)) {
+    const calls = callsNeeded(item, options, judge !== undefined);
+    if (ledger.remaining() < calls) {
       summary.stoppedBy = 'daily_cap';
       summary.pending++;
       continue;
     }
 
+    await pacer.beforeItem();
     ledger.resetCapFlag();
     const before = ledger.usedToday();
-    const produced = await answerOne(item);
+    const produced = await pacer.answer(
+      item.id,
+      async () => answerOne(item),
+      () => !ledger.capReached && ledger.remaining() >= calls
+    );
     if (ledger.capReached) {
       // the item was cut off by the cap: it is not recorded, so --resume answers it again
       summary.stoppedBy = 'daily_cap';
@@ -219,7 +231,18 @@ async function runAnswerEval(deps: AnswerEvalDeps, options: AnswerEvalOptions): 
       summary.pending++;
       continue;
     }
+    if (isUnavailable(produced)) {
+      summary.pending++;
+      summary.unavailable++;
+      options.onProgress?.(`${item.id}: the LLM stayed unavailable, left pending for --resume`);
+      consecutiveErrors++;
+      if (consecutiveErrors >= maxErrors) {
+        summary.stoppedBy = 'errors';
+      }
+      continue;
+    }
 
+    // the failed attempts are real requests too
     let record: AnswerRecord = { ...produced, llmCalls: ledger.usedToday() - before };
     if (judge !== undefined && record.outcome === 'answered') {
       const judged = await runJudge(record, item);
@@ -247,6 +270,9 @@ async function runAnswerEval(deps: AnswerEvalDeps, options: AnswerEvalOptions): 
 function formatSummary(summary: AnswerEvalSummary, dailyCap: number): string {
   const lines = [
     `Answered ${summary.completed} of ${summary.window} items in this run (${summary.alreadyDone} already done, ${summary.pending} pending).`,
+    ...(summary.unavailable > 0
+      ? [`${summary.unavailable} pending item(s) got no answer: the LLM stayed unavailable after the retries; --resume answers them.`]
+      : []),
     ...(summary.rejudged > 0 ? [`Judged ${summary.rejudged} earlier answer(s) whose judge had failed.`] : []),
     `LLM requests today: ${summary.usedToday}/${dailyCap}, ${summary.remainingToday} left.`,
   ];
@@ -257,7 +283,9 @@ function formatSummary(summary: AnswerEvalSummary, dailyCap: number): string {
       "Stopped at the engine's daily token budget (LIMITS_DAILY_TOKEN_BUDGET): continue after the UTC midnight with the same command plus --resume."
     );
   } else if (summary.stoppedBy === 'errors') {
-    lines.push('Stopped after repeated LLM errors (quota or outage?): fix that, then continue with --resume (errored items are retried).');
+    lines.push(
+      'Stopped after repeated LLM errors (quota or outage?): fix that, then continue with --resume (errored and pending items are retried).'
+    );
   }
   return lines.join('\n');
 }
@@ -273,7 +301,8 @@ function buildSheetRows(records: readonly AnswerRecord[], order: readonly SeedIt
   const byId = new Map(records.map((record) => [record.id, record]));
   return order.flatMap((item) => {
     const record = byId.get(item.id);
-    if (record === undefined) {
+    // not an answer to grade: older runs recorded it, --resume answers it
+    if (record === undefined || isUnavailable(record)) {
       return [];
     }
     return [

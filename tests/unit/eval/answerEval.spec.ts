@@ -327,6 +327,117 @@ describe('answer eval', () => {
       ['b', 'an answer', '', 'point'],
     ]);
   });
+
+  describe('with a provider that is rate limited', () => {
+    const noWait = (waits: number[]) => async (ms: number) => {
+      waits.push(ms);
+      return Promise.resolve();
+    };
+    /** Like `answerer`, but the attempts `unavailable` picks fail as the engine reports a provider that gave no answer. */
+    function flaky(counting: CountingChatModel, unavailable: (id: string, attempt: number) => boolean, asked: string[] = []): AnswerOne {
+      const answered = answerer(counting, () => 1);
+      return async (item) => {
+        asked.push(item.id);
+        const record = await answered(item);
+        return unavailable(item.id, asked.filter((id) => id === item.id).length)
+          ? { ...record, answer: '', outcome: 'error', errorCode: 'llm_unavailable' }
+          : record;
+      };
+    }
+
+    it('should wait and retry an item the LLM could not answer, and record it when it answers, counting every attempt', async () => {
+      const usage = ledger(50);
+      const waits: number[] = [];
+      const counting = new CountingChatModel(modelOf('x', { count: 0 }), usage);
+
+      const summary = await runAnswerEval(
+        { items: seed.slice(0, 2), ledger: usage, answersFile, answerOne: flaky(counting, (id, attempt) => id === 'a' && attempt === 1) },
+        { resume: false, pacing: { retryWaitMs: 60_000, sleep: noWait(waits) } }
+      );
+
+      expect(summary).toMatchObject({ completed: 2, pending: 0, unavailable: 0, stoppedBy: 'finished', usedToday: 3 });
+      expect(waits).toEqual([60_000]);
+      expect((await readAnswers(answersFile)).map(({ id, outcome, llmCalls }) => ({ id, outcome, llmCalls }))).toEqual([
+        { id: 'a', outcome: 'answered', llmCalls: 2 },
+        { id: 'b', outcome: 'answered', llmCalls: 1 },
+      ]);
+    });
+
+    it('should leave an item that stays unavailable pending, not recorded, and answer only the pending ones on --resume', async () => {
+      const usage = ledger(50);
+      const waits: number[] = [];
+      const counting = new CountingChatModel(modelOf('x', { count: 0 }), usage);
+      const items = seed.slice(0, 3);
+
+      const first = await runAnswerEval(
+        { items, ledger: usage, answersFile, answerOne: flaky(counting, (id) => id === 'b') },
+        { resume: false, pacing: { retries: 2, retryWaitMs: 5, sleep: noWait(waits) } }
+      );
+
+      expect(first).toMatchObject({ completed: 2, pending: 1, unavailable: 1, stoppedBy: 'finished', usedToday: 5 });
+      expect(waits).toEqual([5, 5]);
+      expect((await readAnswers(answersFile)).map((record) => record.id)).toEqual(['a', 'c']);
+      expect(formatSummary(first, 50)).toContain('1 pending item(s) got no answer');
+
+      const asked: string[] = [];
+      const resumed = await runAnswerEval(
+        { items, ledger: usage, answersFile, answerOne: flaky(counting, () => false, asked) },
+        { resume: true, pacing: { sleep: noWait([]) } }
+      );
+
+      expect(asked).toEqual(['b']);
+      expect(resumed).toMatchObject({ completed: 1, alreadyDone: 2, pending: 0 });
+    });
+
+    it('should stop after three items in a row stayed unavailable', async () => {
+      const usage = ledger(50);
+      const asked: string[] = [];
+
+      const summary = await runAnswerEval(
+        { items: seed, ledger: usage, answersFile, answerOne: flaky(new CountingChatModel(modelOf('x', { count: 0 }), usage), () => true, asked) },
+        { resume: false, pacing: { retries: 0, sleep: noWait([]) } }
+      );
+
+      expect(summary).toMatchObject({ completed: 0, pending: 5, unavailable: 3, stoppedBy: 'errors' });
+      expect(asked).toEqual(['a', 'b', 'c']);
+    });
+
+    it('should pause between items', async () => {
+      const usage = ledger(50);
+      const waits: number[] = [];
+
+      await runAnswerEval(
+        {
+          items: seed.slice(0, 3),
+          ledger: usage,
+          answersFile,
+          answerOne: answerer(new CountingChatModel(modelOf('x', { count: 0 }), usage), () => 1),
+        },
+        { resume: false, pacing: { pauseMs: 30_000, sleep: noWait(waits) } }
+      );
+
+      expect(waits).toEqual([30_000, 30_000]);
+    });
+
+    it('should leave out of the sheet an answer an older run recorded as llm_unavailable', async () => {
+      const usage = ledger(50);
+      await runAnswerEval(
+        {
+          items: seed.slice(0, 1),
+          ledger: usage,
+          answersFile,
+          answerOne: answerer(new CountingChatModel(modelOf('x', { count: 0 }), usage), () => 1),
+        },
+        { resume: false }
+      );
+      const [answered] = await readAnswers(answersFile);
+      writeFileSync(answersFile, `${JSON.stringify({ ...answered, id: 'b', outcome: 'error', errorCode: 'llm_unavailable', answer: '' })}\n`, {
+        flag: 'a',
+      });
+
+      expect(buildSheetRows(await readAnswers(answersFile), seed).map((row) => row.id)).toEqual(['a']);
+    });
+  });
 });
 
 describe('counting model', () => {
