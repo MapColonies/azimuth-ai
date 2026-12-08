@@ -1,5 +1,5 @@
 /**
- * Worked examples (MAPCO-12500, ADR-0003): a real support question with its verified fix, reviewed by a person, searched alongside
+ * Worked examples (ADR-0003): a real support question with its verified fix, reviewed by a person, searched alongside
  * the Corpus and cited through the portal page it relates to (never through the chat it came from).
  */
 

@@ -1,5 +1,5 @@
 /**
- * Shared types of the request-check library (MAPCO-12498).
+ * Shared types of the request-check library.
  * The library is pure: text in, structured results out. It performs no I/O and never calls an LLM.
  */
 
@@ -78,7 +78,7 @@ export type ProblemType =
   | 'wrong_method'
   | 'invalid_json'
   | 'bad_content_type'
-  /* MAPCO-12503: rules that do not need an OpenAPI spec */
+  /* rules that do not need an OpenAPI spec */
   /** The message says the request failed with 401/403 (or "unauthorized", "forbidden"). */
   | 'auth_error_mentioned'
   /** The request sends no token although the docs say every request needs one. */
@@ -121,7 +121,7 @@ export interface Problem {
   message: string;
   /** The closest documented name or value when the problem looks like a typo. */
   didYouMean?: string;
-  /** The docs page that explains the problem (set by the MAPCO-12503 rules: authentication page, OGC protocol page, host placeholder). */
+  /** The docs page that explains the problem (set by the rules that need no OpenAPI spec: authentication page, OGC protocol page, host placeholder). */
   source?: SourceRef;
 }
 
@@ -203,7 +203,7 @@ export type CheckStatus =
   | 'ambiguous'
   /** Matches no spec: nothing was checked (separate rules apply). */
   | 'no_spec_match'
-  /** An OGC key-value request (WMTS, WFS, CSW) was checked against the parameters the docs list (MAPCO-12503). No OpenAPI spec is involved. */
+  /** An OGC key-value request (WMTS, WFS, CSW) was checked against the parameters the docs list. No OpenAPI spec is involved. */
   | 'ogc_checked'
   /** The input is a request shape the MVP declines. */
   | 'unsupported'
@@ -229,7 +229,7 @@ export interface CheckResult {
   sources?: SourceRef[];
   /** Set for an OGC key-value request. */
   ogc?: { service: string; request?: string; version?: string; operation?: string };
-  /** What the rules found in the message about authentication (MAPCO-12503). */
+  /** What the rules found in the message about authentication. */
   auth?: AuthAnalysis;
 }
 

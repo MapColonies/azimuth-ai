@@ -3,7 +3,7 @@ import { isObject } from './schemaUtils';
 import type { AuthAnalysis, CorpusLike, ParsedRequest, Problem, SourceRef } from './types';
 
 /**
- * Authentication rules (MAPCO-12503). The docs' authentication page says every request needs a `token`, sent as the `x-api-key` header or the `token`
+ * Authentication rules. The docs' authentication page says every request needs a `token`, sent as the `x-api-key` header or the `token`
  * query parameter, and that some services accept only one of the two. The rules look for 401/403 in the message, a request with no token, and a token that
  * is the literal placeholder of the docs. Nothing here reads a credential: the input is already redacted (`<REDACTED>`).
  */

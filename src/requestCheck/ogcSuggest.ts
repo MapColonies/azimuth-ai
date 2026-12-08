@@ -8,7 +8,7 @@ import type { OgcExample, OgcOperation, OgcParam, OgcServiceTable, OgcTable } fr
 import type { ParsedRequest, SuggestionOutcome } from './types';
 
 /**
- * Suggested request for an OGC key-value service (MAPCO-12503). These services have no OpenAPI spec, so the suggestion is built ONLY from an example the
+ * Suggested request for an OGC key-value service. These services have no OpenAPI spec, so the suggestion is built ONLY from an example the
  * docs write for the same operation: the example's parameters, with the API Consumer's own layer, ids and filters substituted where that is safe, the
  * credential as `<TOKEN>` and the host as the placeholder the docs use for that endpoint. It must pass the same OGC check as any request and is flagged
  * `checked: false`: it was not checked against a spec, only against the parameters the docs list.

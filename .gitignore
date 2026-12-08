@@ -120,8 +120,7 @@ helm/charts/
 # embedding model files (npm run model:download)
 /models/
 
-# eval harness (MAPCO-12493): the Seed set holds real developer questions and the results hold real answers. They live outside the
-# repository (AZIMUTH_SEED_SET, AZIMUTH_EVAL_OUT); these patterns catch an accidental copy in here
+# the Seed set and eval results hold real questions and answers and live outside the repository: catch an accidental copy
 /eval-results/
 /llm-cache/
 **/llm-cache/
@@ -133,8 +132,7 @@ answers.jsonl
 usage.json
 !/tests/fixtures/eval/synthetic-seed-set.jsonl
 
-# Worked examples (MAPCO-12500): real, reviewed support questions. The file lives outside the repository (WORKED_EXAMPLES_URL, a file://
-# path inside a git work tree is refused); these patterns catch an accidental copy in here
+# Worked examples are real support questions and live outside the repository: catch an accidental copy
 *[Ww]orked*[Ee]xample*.json*
 *[Ww]orked*[Ee]xample*.ndjson
 !/tests/fixtures/worked-examples/synthetic-worked-examples.jsonl

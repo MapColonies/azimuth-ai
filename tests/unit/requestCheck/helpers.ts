@@ -16,7 +16,7 @@ interface CorpusSlice extends CorpusLike {
 
 const FIXTURE = path.join(__dirname, 'fixtures', 'corpus-slice.json');
 
-/** The five specs and the doc code blocks of the real Corpus (MAPCO-12491), cut down to what the request check reads. */
+/** The five specs and the doc code blocks of the real Corpus, cut down to what the request check reads. */
 function loadCorpusSlice(): CorpusSlice {
   return JSON.parse(readFileSync(FIXTURE, 'utf-8')) as CorpusSlice;
 }
@@ -27,7 +27,7 @@ function specInputs(slice: CorpusSlice = loadCorpusSlice()): SpecInput[] {
 
 const RULES_FIXTURE = path.join(__dirname, 'fixtures', 'rules-corpus-slice.json');
 
-/** The OGC, host and authentication pages of the real Corpus (full text, MAPCO-12503), cut down to the blocks the rules read. */
+/** The OGC, host and authentication pages of the real Corpus (full text), cut down to the blocks the rules read. */
 function loadRulesSlice(): CorpusLike & { sourceCorpusVersion: string } {
   return JSON.parse(readFileSync(RULES_FIXTURE, 'utf-8')) as CorpusLike & { sourceCorpusVersion: string };
 }

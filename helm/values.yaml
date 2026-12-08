@@ -117,10 +117,9 @@ corpus:
   fetchTimeoutMs: ''  # default 30000
   chunkMaxTokens: ''  # default 480 (changing the chunking re-ingests the Corpus)
   chunkOverlapTokens: ''  # default 64
-  # Chunks embedded at once; the memory of the ONNX embedder grows with it (default 16 peaked at 1.5 GB RSS on the real Corpus, see resources).
-  # The chart sets 2: the same ingestion time on this Corpus (755 chunks), about half the memory.
+  # chunks embedded at once; raising it needs a higher memory limit (see the README's Memory section)
   embedBatchSize: 2
-# reviewed Worked examples (MAPCO-12500): http(s):// or file:// URL of the JSONL file. Empty: no Worked examples. They are real support
+# reviewed Worked examples: http(s):// or file:// URL of the JSONL file. Empty: no Worked examples. They are real support
 # questions: keep the file out of public repositories (a file:// path inside a git work tree is refused).
 # The url goes into the config map in clear text, so it must not carry credentials. A private location (an access token in the query,
 # a secret-mounted file) belongs in a Secret: set secret.name and the url is read from its urlKey (WORKED_EXAMPLES_URL) instead.
@@ -155,7 +154,7 @@ retrieval:
   pathWeights: []  # default []; [{ prefix: /docs/MapColonies/openstreetmap/osm-carto, weight: 0.5 }], the longest matching prefix wins
 chat:
   heartbeatMs: ''  # default 15000, interval of the SSE ": ping" comments
-# abuse limits and the daily token budget (MAPCO-12499)
+# abuse limits and the daily token budget
 limits:
   trustedProxyHops: ''  # default 1: the OpenShift router adds the client address to X-Forwarded-For
   ipRateLimit:
@@ -166,21 +165,21 @@ limits:
   concurrencyRetryAfterSeconds: ''  # default 5, the Retry-After of a 429 for the concurrency limit
   dailyTokenBudget: ''  # default 200000 prompt + completion tokens per UTC day, shared by all replicas
   dailyRequestCap: ''  # default 0 (no cap): LLM calls per UTC day, shared by all replicas
-# the grading log of answers (MAPCO-12495)
+# the grading log of answers
 qaLog:
   retentionDays: ''  # default 30
   purgeIntervalMs: ''  # default 3600000
-# conversation memory for follow-up questions (MAPCO-12497)
+# conversation memory for follow-up questions
 conversations:
   ttlHours: ''  # default 24
   historyTurns: ''  # default 3
   purgeIntervalMs: ''  # default 3600000
-# who a user is sent to when the docs cannot help (MAPCO-12496); the default name is a placeholder until the contact is named
+# who a user is sent to when the docs cannot help; the default name is a placeholder until the contact is named
 handoff:
   contactName: ''
   contactUrl: ''
   channel: ''
-# the A2A endpoint for an Orchestrator (MAPCO-12505): Agent Card at /.well-known/agent-card.json, JSON-RPC at /a2a. Post-MVP, off by default.
+# the A2A endpoint for an Orchestrator: Agent Card at /.well-known/agent-card.json, JSON-RPC at /a2a. Post-MVP, off by default.
 a2a:
   enabled: false
   publicUrl: ''  # REQUIRED when enabled (the chart refuses an empty value): the public URL of the JSON-RPC endpoint, e.g. https://<route host>/a2a (the Agent Card advertises it)
@@ -247,10 +246,8 @@ telemetry:
     enabled: true
     url: http://localhost:55681/v1/trace
 
-# Sized from a local run of the compiled app on the real Corpus (65 pages, 755 chunks, bge-small fp32 on the CPU), peak RSS (VmHWM):
-#   corpus.embedBatchSize 16: 1.54 GB, 4: 0.83 GB, 2: 0.71 GB, 1: 0.63 GB; idle after ingestion and 3 questions: 0.69 GB with 2.
-# So 1Gi holds batch size 2 with headroom for a re-ingestion on a new Corpus version. Raising embedBatchSize needs a higher limit.
-# CPU matters only while ingesting (a minute or two with a full core); questions are light.
+# 1Gi holds corpus.embedBatchSize 2 with headroom for a re-ingestion; raising the batch size needs a higher limit. CPU matters only while
+# ingesting.
 resources:
   enabled: true
   value:

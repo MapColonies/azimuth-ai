@@ -37,7 +37,7 @@ function looksLikeSecretValue(word: string): boolean {
 }
 
 /**
- * The stricter credential check for the Worked examples file (MAPCO-12500). A reviewer edits the file, so a false positive costs a
+ * The stricter credential check for the Worked examples file. A reviewer edits the file, so a false positive costs a
  * rewrite, while a credential that passes is embedded and sent to the LLM as a "reviewed fix". It backs up the human review and does
  * not replace it. On top of the redaction library (tuned for pasted requests, not prose) it rejects, once invisible characters and
  * placeholders are removed:

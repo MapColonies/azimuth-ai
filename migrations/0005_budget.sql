@@ -1,4 +1,4 @@
--- The daily LLM token budget (MAPCO-12499): one row per UTC day, shared by every replica and every adapter (widget SSE, A2A later).
+-- The daily LLM token budget: one row per UTC day, shared by every replica and every adapter (widget SSE, A2A later).
 --
 -- Rows are only ever added to with an atomic upsert (INSERT .. ON CONFLICT DO UPDATE SET x = x + excluded.x), so concurrent calls on
 -- any number of replicas never lose an update. The day is computed by the engine in UTC, not by the database session.

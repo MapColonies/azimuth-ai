@@ -6,7 +6,7 @@ import { escapeUntrusted } from './prompt';
 
 /**
  * Version of the rewrite prompt, logged with every rewritten question and kept in the grading log. Bump it on every change to the
- * prompt below (like `PROMPT_VERSION` of the answer prompt): it keys the dev LLM response cache and the eval results (MAPCO-12493).
+ * prompt below (like `PROMPT_VERSION` of the answer prompt): it keys the dev LLM response cache and the eval results.
  */
 const REWRITE_PROMPT_VERSION = 'rewrite-v1';
 

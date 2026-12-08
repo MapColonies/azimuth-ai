@@ -12,7 +12,7 @@ interface SuggestOptions {
   hostPlaceholder: HostPlaceholder;
   /** Defaults to `<TOKEN>`. */
   tokenPlaceholder?: string;
-  /** Build the suggestion even when the spec check finds no problem (the rules of MAPCO-12503 found a wrong host or a missing token). */
+  /** Build the suggestion even when the spec check finds no problem (the rules that need no OpenAPI spec found a wrong host or a missing token). */
   force?: boolean;
 }
 

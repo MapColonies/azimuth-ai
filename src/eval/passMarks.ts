@@ -1,4 +1,4 @@
-/** The first milestone's pass marks (MAPCO-12493, spec §9). */
+/** The first milestone's pass marks (spec §9). */
 const PASS_MARKS = {
   /** Share of Seed set questions whose expected page is among the top 5 retrieved pages. */
   hitAt5: 0.85,

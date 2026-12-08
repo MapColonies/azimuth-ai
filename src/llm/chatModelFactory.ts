@@ -20,7 +20,7 @@ interface CreateChatModelOptions {
   /** Called before every request to the provider, fallback attempts included, and not on a cache hit (the eval harness counts them). */
   onAttempt?: (model: string) => void;
   /**
-   * Where the token usage of every call that reaches the provider is counted: the daily budget (MAPCO-12499). The cache sits outside
+   * Where the token usage of every call that reaches the provider is counted: the daily budget. The cache sits outside
    * this counting, so a cache hit costs no budget.
    */
   usage?: UsageRecorder;

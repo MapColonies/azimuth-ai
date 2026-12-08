@@ -102,7 +102,7 @@ describe('redactCredentials performance', () => {
   });
 
   it('should scale linearly on a key repeated with no break between the copies', () => {
-    // 4x the input must not take anywhere near 16x the time, as it did while the value of a kept match was read to the end each time
+    // 4x the input must not take anywhere near 16x the time
     const best = (input: string): number => Math.min(...[0, 1, 2].map(() => time(() => redactCredentials(input))));
 
     for (const unit of [`token=`, `token:`, `x-api-key=`, `Authorization:`, `secret=password=`, `'?token=' + `, `curl -ua:`]) {

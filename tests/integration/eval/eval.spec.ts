@@ -137,7 +137,7 @@ describe('eval harness on the engine', function () {
   });
 });
 
-describe('eval harness: hit@5 with and without Worked examples (MAPCO-12500)', function () {
+describe('eval harness: hit@5 with and without Worked examples', function () {
   let schema: TestSchema;
   let llm: FakeLlm;
   let container: DependencyContainer;

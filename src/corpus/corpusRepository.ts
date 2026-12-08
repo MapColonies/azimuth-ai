@@ -16,7 +16,7 @@ interface IngestionFingerprint {
   embeddingModel: string;
   embeddingDimensions: number;
   chunkerVersion: number;
-  /** Hash of the Worked examples file the ingestion holds the examples of; null or absent: none (MAPCO-12500). */
+  /** Hash of the Worked examples file the ingestion holds the examples of; null or absent: none. */
   examplesHash?: string | null;
   /** Hash of the Seed set file the examples were checked against; null or absent: none. */
   seedSetHash?: string | null;

@@ -8,7 +8,7 @@ import { splitToFit, tailWithin, type TokenCounter } from './textSplitter';
  */
 const CHUNKER_VERSION = 1;
 
-/** `worked_example` chunks are not made from the Corpus: they hold a reviewed Worked example (MAPCO-12500) and are cited at the page it links to. */
+/** `worked_example` chunks are not made from the Corpus: they hold a reviewed Worked example and are cited at the page it links to. */
 type ChunkKind = 'page' | 'openapi' | 'worked_example';
 
 /** A passage ready to be embedded and stored. */

@@ -13,13 +13,13 @@ import { suggestRequest } from './suggestRequest';
 import type { CheckResult, ParsedRequest, Problem, RequestCheckOptions, SourceRef, SpecInput } from './types';
 
 /**
- * The request check plus the rules of MAPCO-12503: authentication (401/403, missing or placeholder token), wrong host, and OGC key-value requests
- * (WMTS, WFS, CSW) for services that have no OpenAPI spec. It wraps `createRequestChecker` (MAPCO-12498) and returns the same `CheckResult`, with the
+ * The request check plus the rules that need no OpenAPI spec: authentication (401/403, missing or placeholder token), wrong host, and OGC key-value requests
+ * (WMTS, WFS, CSW) for services that have no OpenAPI spec. It wraps `createRequestChecker` and returns the same `CheckResult`, with the
  * problems of the rules added to `problems`, `sources` listing the docs pages to cite, and `ogc` / `auth` filled in.
  */
 
 interface RulesChecker {
-  /** The request checker of MAPCO-12498, for callers that want the OpenAPI check alone. */
+  /** The OpenAPI request checker, for callers that want the OpenAPI check alone. */
   base: RequestChecker;
   /** Parse, check against the specs, apply the rules, and suggest. Never throws on any text. */
   check: (text: string) => CheckResult;

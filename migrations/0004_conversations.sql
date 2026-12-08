@@ -1,4 +1,4 @@
--- Conversations, for follow-up questions (MAPCO-12497): the server issues the id, the widget sends it back with the next question.
+-- Conversations, for follow-up questions: the server issues the id, the widget sends it back with the next question.
 --
 -- Only text that went through the credential removal (src/redaction) is stored: the question as the engine saw it, never the raw
 -- message, and the answer as shown to the user. A conversation expires services.conversations.ttlHours (24 h by default) after its

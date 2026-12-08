@@ -3,7 +3,7 @@ import type { SpecIndex } from './specIndex';
 import type { CorpusLike } from './types';
 
 /**
- * What the docs say about hosts (MAPCO-12503): which service endpoints each documented host placeholder (`<LAYER_PARTS_QUERY_SERVICE_URL>`) serves,
+ * What the docs say about hosts: which service endpoints each documented host placeholder (`<LAYER_PARTS_QUERY_SERVICE_URL>`) serves,
  * which real hosts the docs show and over which scheme, and under which deployment prefix (`/api/raster/v1`) the docs show an endpoint.
  * Everything is read from the Corpus; nothing here is a hand-written list of hosts.
  */

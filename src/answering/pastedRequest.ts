@@ -2,7 +2,7 @@ import type { CheckResult, Problem, SourceRef, Suggestion, UnsupportedRequest } 
 import type { SourceWithPassages } from '@src/retrieval/sources';
 import { escapeUntrusted } from './prompt';
 
-/** The suggested request of the `done` event (MAPCO-12498): server owned, shown only when it passed the request check. */
+/** The suggested request of the `done` event: server owned, shown only when it passed the request check. */
 interface SuggestedRequest {
   code: string;
   /** The language of the fenced block: `bash` for curl, `json` for a body, `text` for a URL. */

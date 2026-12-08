@@ -398,7 +398,7 @@ function createFakeLlmServer(options: FakeLlmOptions = {}): Server {
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT ?? DEFAULT_PORT);
   const tokenDelayMs = Number(process.env.FAKE_LLM_TOKEN_DELAY_MS ?? DEFAULT_TOKEN_DELAY_MS);
-  // HOST binds one interface (the Helm sidecar sets 127.0.0.1); unset keeps every interface, as before
+  // HOST binds one interface (the Helm sidecar sets 127.0.0.1); unset listens on every interface
   const host = process.env.HOST !== undefined && process.env.HOST !== '' ? process.env.HOST : undefined;
   const onListening = (): void => {
     console.log(

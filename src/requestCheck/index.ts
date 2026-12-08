@@ -1,5 +1,5 @@
 /**
- * Request check (MAPCO-12498): checks a pasted URL, curl command or JSON body against the OpenAPI specs of the Corpus.
+ * Request check: checks a pasted URL, curl command or JSON body against the OpenAPI specs of the Corpus.
  * Pure library: no I/O, no LLM. See `createRequestChecker` for the one-call entry point.
  */
 export { createRequestChecker } from './checkRequest';

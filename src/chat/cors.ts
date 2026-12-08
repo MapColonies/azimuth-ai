@@ -14,7 +14,7 @@ export function chatCors(allowedOrigins: readonly string[]): RequestHandler {
     res.vary('Origin');
     if (origin !== undefined && allowed.has(origin)) {
       res.setHeader('Access-Control-Allow-Origin', origin);
-      // the widget reads Retry-After of 429 answers (MAPCO-12499)
+      // the widget reads Retry-After of 429 answers
       res.setHeader('Access-Control-Expose-Headers', 'Retry-After');
     }
     if (req.method !== 'OPTIONS') {

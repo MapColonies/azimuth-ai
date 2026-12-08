@@ -14,7 +14,7 @@ import type { SpecIndex } from './specIndex';
 import type { ParsedRequest, Problem } from './types';
 
 /**
- * Wrong-host rules (MAPCO-12503): the path belongs to one service and the host to another, the docs site is used as an API host, the scheme differs from
+ * Wrong-host rules: the path belongs to one service and the host to another, the docs site is used as an API host, the scheme differs from
  * the one the docs show, or the deployment prefix the docs show is missing. All knowledge comes from the Corpus (`hostKnowledge.ts`).
  */
 

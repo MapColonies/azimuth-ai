@@ -5,7 +5,7 @@ import { replyLanguageOf, type ReplyLanguage } from './language';
 
 /**
  * Version of the prompt (system rules + message layout). Bump it on every change: it keys the dev LLM response cache and the eval
- * results (MAPCO-12493).
+ * results.
  */
 const PROMPT_VERSION = 'answer-v6';
 
@@ -87,7 +87,7 @@ const REPLY_LANGUAGE_NAMES: Record<ReplyLanguage, string> = { en: 'English', he:
 
 /**
  * The messages of an answer: the system rules, then one user message with the fenced sources, the fenced earlier turns (when the
- * conversation has any), the fenced result of the pasted request check (`requestCheck`, built by `formatRequestCheck`; MAPCO-12498)
+ * conversation has any), the fenced result of the pasted request check (`requestCheck`, built by `formatRequestCheck`)
  * and the fenced question, which is always the redacted message as the user wrote it, never a rewritten query, then the reply
  * language the server detected in it.
  */

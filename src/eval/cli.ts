@@ -19,7 +19,7 @@ import { formatMilestoneReport, scoreSheet } from './scoring';
 import { loadSeedSet, resolveSeedSetPath, unknownExpectedPages, type SeedItem } from './seedSet';
 import { FREE_TIER_DAILY_REQUESTS, UsageLedger } from './usageLedger';
 
-const USAGE = `AzimuthAI eval harness (MAPCO-12493)
+const USAGE = `AzimuthAI eval harness
 
   npm run eval -- retrieval [--k 5] [--path-weights <json|@file|none>] [--compare-path-weights <json|@file|none>] [--corpus <file>]
                             [--without-worked-examples | --compare-worked-examples] [--allow-unknown-pages]

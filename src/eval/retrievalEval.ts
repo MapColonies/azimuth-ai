@@ -20,7 +20,7 @@ interface SearchResult {
 interface SearchVariant {
   /** `undefined` keeps the configured weights; an empty array turns weighting off. */
   pathWeights?: readonly PathWeight[];
-  /** `false` searches without the Worked example chunks (MAPCO-12500); `undefined` and `true` search them like any other chunk. */
+  /** `false` searches without the Worked example chunks; `undefined` and `true` search them like any other chunk. */
   workedExamples?: boolean;
 }
 

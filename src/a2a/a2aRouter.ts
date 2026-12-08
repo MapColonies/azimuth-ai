@@ -70,7 +70,7 @@ const jsonRpcErrorHandler: ErrorRequestHandler = (error: { status?: number; type
 };
 
 /**
- * The A2A endpoint for an Orchestrator (MAPCO-12505): the public Agent Card at `/.well-known/agent-card.json`, and JSON-RPC at `/a2a`
+ * The A2A endpoint for an Orchestrator: the public Agent Card at `/.well-known/agent-card.json`, and JSON-RPC at `/a2a`
  * behind the API key check, both on the official SDK (`@a2a-js/sdk`) with its v0.3 compatibility layer on. An empty router when
  * `services.a2a.enabled` is off. It parses its own JSON bodies, so it is mounted before the app's body parser and validator.
  */

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/naming-convention */
-/** DI tokens of the limits and budget modules (MAPCO-12499). */
+/** DI tokens of the limits and budget modules. */
 export const LIMITS_SERVICES = {
   /** The raw LLM client. `SERVICES.CHAT_MODEL` is this client wrapped so that every call counts against the daily budget. */
   LLM_CLIENT: Symbol('LlmClient'),

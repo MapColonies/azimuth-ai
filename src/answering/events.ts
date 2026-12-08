@@ -23,7 +23,7 @@ export interface DoneEventData {
   citations: Source[];
   outcome: AnswerOutcome;
   /**
-   * The request the server appended after the answer (MAPCO-12498, MAPCO-12503): present only when the user pasted a request and a
+   * The request the server appended after the answer: present only when the user pasted a request and a
    * corrected one passed the request check (`checked`: against an OpenAPI spec) or was built from a documented example.
    */
   suggestedRequest?: SuggestedRequest;

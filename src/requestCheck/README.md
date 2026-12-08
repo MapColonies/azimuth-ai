@@ -1,6 +1,6 @@
 # Request check
 
-Pure library behind Failing-request answers (MAPCO-12498, spec section 3): it checks a pasted raw URL, curl command or JSON body against the OpenAPI specs of the Corpus (`openapi[]`) and builds a checked Suggested request. No I/O, no LLM; the answering step (`src/answering/pastedRequestService.ts`, see the main README, "Pasted requests") calls it after credential removal and feeds the result into the prompt.
+Pure library behind Failing-request answers (spec section 3): it checks a pasted raw URL, curl command or JSON body against the OpenAPI specs of the Corpus (`openapi[]`) and builds a checked Suggested request. No I/O, no LLM; the answering step (`src/answering/pastedRequestService.ts`, see the main README, "Pasted requests") calls it after credential removal and feeds the result into the prompt.
 
 ```ts
 const checker = createRequestChecker(corpus.openapi, { corpus, hostPlaceholders: { 'geocoding-openapi': '<GEOCODING_URL>' } });
@@ -36,7 +36,7 @@ const result = checker.check(redactedUserMessage); // CheckResult
 - Known limit: a path is matched by its tail, so a single generic segment such as `/layers` or `/points` on a real (non-placeholder) host that belongs to another service is still checked against the spec that has it. Hosts written as `<NAME_URL>` that the docs tie to another service give `no_spec_match` with reason `host_of_another_service`; generic ones such as `<SERVICE_URL>` are not treated as another service's host. `/docs/...` portal routes and host-less paths in prose (no query, method or body) are not requests.
 - Misspelt credential parameters (`tokn=...`) are removed from a suggestion, never renamed: the credential is sent once, as the `<TOKEN>` header.
 
-## Auth, wrong-host and OGC rules (MAPCO-12503)
+## Auth, wrong-host and OGC rules
 
 `createRulesChecker(specs, options)` wraps `createRequestChecker` and adds the rules for failures a spec cannot show. It returns the same `CheckResult`; the problems of the rules are appended to `problems`, `sources` lists the Corpus pages to cite and force-include, and `auth` (and `ogc`, for key-value requests) are filled in. The answering step calls `check` instead of the plain checker.
 

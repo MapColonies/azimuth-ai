@@ -128,7 +128,7 @@ class BudgetService implements UsageRecorder {
     );
   }
 
-  /** Gauges for MAPCO-12504's alerts, read from the database when /metrics is scraped, so every replica reports the shared value. */
+  /** Gauges for the budget alerts, read from the database when /metrics is scraped, so every replica reports the shared value. */
   private registerMetrics(registry: Registry): void {
     // eslint-disable-next-line @typescript-eslint/no-this-alias -- prom-client's collect() has its own `this`
     const service = this;

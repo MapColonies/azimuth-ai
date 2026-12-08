@@ -77,7 +77,7 @@ function exampleChunks(example: ParsedExample, target: LinkTarget, counter: Toke
 }
 
 /**
- * Loads and vets the Worked examples (MAPCO-12500). An example is ingested only when it is reviewed, carries no credential (the
+ * Loads and vets the Worked examples. An example is ingested only when it is reviewed, carries no credential (the
  * redaction library finds nothing to remove in its question and fix), links to a page (and heading) of the active Corpus, and does not
  * overlap a Seed set question (when `AZIMUTH_SEED_SET` is set). Every rejection is logged by id and reason, never with the text.
  */

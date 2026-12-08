@@ -4,7 +4,7 @@ import type { OgcOperation, OgcParam, OgcServiceTable, OgcTable } from './ogcTyp
 import type { ParsedRequest, Problem, SourceRef } from './types';
 
 /**
- * Checks an OGC key-value request (WMTS, WFS, CSW) against the parameters the docs list (MAPCO-12503).
+ * Checks an OGC key-value request (WMTS, WFS, CSW) against the parameters the docs list.
  *
  * Keys are matched case-insensitively (OGC); `SERVICE` and `REQUEST` values too. A value that the docs themselves write in an example (`count=N`) or write as
  * a placeholder (`<WFS_SERVICE_VERSION>`) is never held against the request. Parameters the docs do not list are reported only for operations whose parameters

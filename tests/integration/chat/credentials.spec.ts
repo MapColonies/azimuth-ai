@@ -75,7 +75,7 @@ describe('credentials never stored, sent or logged', function () {
       embedder: new HashingEmbedder(),
       chatModel: llm.chatModel(),
       logger: logs.logger,
-      // the message carries every credential form of the fixture, far over the question size limit (MAPCO-12499) of a real widget question
+      // the message carries every credential form of the fixture, far over the question size limit of a real widget question
       configOverrides: { 'services.limits.maxQuestionChars': 50_000 },
     }));
     const result = await container.resolve(CorpusIngestionService).ingest();

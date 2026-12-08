@@ -1,11 +1,6 @@
 #!/bin/bash
-# Runs once, when the data volume is first created (docker-entrypoint-initdb.d). Local development only.
-#
-#   azimuth         the engine database (npm run start:dev), vector extension installed
-#   azimuth_test    the integration tests database, vector extension installed
-#   azimuth_noext   a database WITHOUT the vector extension, to exercise the "available but not installed" paths
-#
-# All three are owned by the non-superuser role "azimuth" (password "azimuth"), like the application role in the dev cluster.
+# Runs once per new data volume, for local development and CI. azimuth_noext deliberately lacks the vector extension (the "available but
+# not installed" paths). The owner role azimuth is a non-superuser, like the application role in the dev cluster.
 set -euo pipefail
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres <<-SQL

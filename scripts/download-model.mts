@@ -1,10 +1,6 @@
 /**
- * Downloads the embedding model into a directory, so the engine can run without access to the HuggingFace hub
- * (the Dockerfile runs it at build time; the image then sets EMBEDDINGS_CACHE_DIR and EMBEDDINGS_ALLOW_REMOTE_MODELS=false).
- *
- *   npm run model:download -- --cache-dir ./models [--model Xenova/bge-small-en-v1.5] [--dtype fp32]
- *
- * The defaults match services.embeddings in config/default.json.
+ * Downloads the embedding model at image build time, so the engine runs with EMBEDDINGS_ALLOW_REMOTE_MODELS=false.
+ * The defaults must match services.embeddings in config/default.json.
  */
 import path from 'node:path';
 import { parseArgs } from 'node:util';

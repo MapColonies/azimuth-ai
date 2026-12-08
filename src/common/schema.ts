@@ -550,7 +550,7 @@ const servicesSchema = {
       type: 'object',
       default: {},
       description:
-        'The A2A endpoint for an Orchestrator (MAPCO-12505, ADR-0002): the Agent Card at /.well-known/agent-card.json and JSON-RPC at /a2a, A2A 1.0 with 0.3 compatibility',
+        'The A2A endpoint for an Orchestrator (ADR-0002): the Agent Card at /.well-known/agent-card.json and JSON-RPC at /a2a, A2A 1.0 with 0.3 compatibility',
       properties: {
         enabled: {
           type: 'boolean',

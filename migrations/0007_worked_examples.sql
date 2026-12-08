@@ -1,4 +1,4 @@
--- Worked examples (MAPCO-12500, ADR-0003): reviewed support questions with their verified fix, embedded next to the Corpus as chunks of
+-- Worked examples (ADR-0003): reviewed support questions with their verified fix, embedded next to the Corpus as chunks of
 -- kind 'worked_example' in the same ingestion, so a new Corpus version or a changed examples file is still one atomic swap.
 --
 -- A worked_example chunk is stored with the path, anchor, title and section of the portal page it links to: that page, never the chat the

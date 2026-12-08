@@ -1,9 +1,4 @@
-# Local development stack: Postgres with the pgvector extension, laid out like the dev cluster (a non-superuser application role that
-# owns its database and cannot CREATE EXTENSION itself).
-#
-#   docker compose up -d --wait     # starts Postgres on localhost:54329
-#   docker compose down             # stops it, keeps the data
-#   docker compose down -v          # stops it and deletes the data (the init script runs again on the next start)
+# Local Postgres with pgvector, laid out like the dev cluster: a non-superuser role that owns its database and cannot CREATE EXTENSION.
 services:
   postgres:
     image: pgvector/pgvector:pg15
