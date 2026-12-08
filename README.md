@@ -257,7 +257,7 @@ Limits: a link to a host that a passage names keeps its URL (example hosts of th
 
 ## Limits and the daily budget
 
-The widget is anonymous and on the internet. Every limit answers before the stream starts, as JSON `{ code, message }` with `Retry-After` on 429, and the responses carry the CORS headers of an allowed origin (`Access-Control-Expose-Headers: Retry-After`), so the browser can read them; other origins get no CORS headers.
+The widget is anonymous and on the internet. Every limit answers before the stream starts, as JSON `{ code, message }` with `Retry-After` on 429, and the responses carry the CORS headers of an allowed origin (`Access-Control-Expose-Headers: Retry-After`), so the browser can read them; other origins get no `Access-Control-Allow-Origin`, so the browser blocks them.
 
 | Limit | Where | Answer |
 |---|---|---|
