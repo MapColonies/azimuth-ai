@@ -54,7 +54,7 @@ async function runMigrations(pool: Pool, options: MigrationsRunOptions): Promise
     return applied.map((migration) => migration.name);
   } finally {
     // destroyed, not returned to the pool: the runner leaves a session-wide search_path, and after a failed migration an
-    // aborted transaction still holding the advisory lock (it sends no ROLLBACK, node-pg-migrate issue #1752)
+    // aborted transaction still holding the advisory lock, for as long as node-pg-migrate sends no ROLLBACK on failure
     client.release(true);
   }
 }
