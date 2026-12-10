@@ -11,11 +11,13 @@ const EXAMPLE_SHINGLE_WORDS = 6;
 const HOLD_WORDS = PROMPT_SHINGLE_WORDS;
 const MAX_PENDING_LINK = 512;
 const MAX_PENDING_CODE_SPAN = 256;
+const MAX_PENDING_QUOTE = 256;
 const PAIR = 2;
 // the lines before the current one that the credential removal sees: a curl continued with backslashes, a header split over lines
 const CONTEXT_LINES = 20;
 
 const WORD = /[\p{L}\p{N}]+/gu;
+const WORD_CHAR = /^[\p{L}\p{N}]$/u;
 const FENCE_LINE = /^ {0,3}(?:```|~~~)/;
 const LINK_TAIL = String.raw`\(\s*<?([^\s)>]*)>?(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)`;
 const IMAGE = new RegExp(String.raw`!\[[^\]\n]*\]${LINK_TAIL}`, 'g');
@@ -126,6 +128,25 @@ function linkEnd(line: string, open: number): number {
 
 function count(text: string, part: string): number {
   return text.split(part).length - 1;
+}
+
+/** Where the quote still open at the end of `text` starts, or -1. An apostrophe inside a word (`don't`) neither opens nor closes one. */
+function openQuote(text: string, inFence: boolean): number {
+  let open = -1;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i] as string;
+    const quote =
+      char === '"' || (char === '`' && inFence) || (char === "'" && !(WORD_CHAR.test(text[i - 1] ?? '') && WORD_CHAR.test(text[i + 1] ?? '')));
+    if (!quote) {
+      continue;
+    }
+    if (open < 0) {
+      open = i;
+    } else if (char === text[open]) {
+      open = -1;
+    }
+  }
+  return open;
 }
 
 /**
@@ -261,7 +282,7 @@ class OutputGuard {
 
   /**
    * How much of the current line can be guarded and shown: all but its last 8 words (cut at whitespace, so a URL or a credential stays
-   * whole), and nothing from a link or a code span that is not closed yet.
+   * whole), and nothing from a link, a code span or a quote that is not closed yet.
    */
   private safeCut(): number {
     const line = this.line;
@@ -287,6 +308,12 @@ class OutputGuard {
           cut = tick;
           moved = true;
         }
+      }
+      // the credential removal reads an unclosed quoted value to the end of the text, so a cut there can redact a placeholder
+      const quote = openQuote(line.slice(0, cut), this.inFence);
+      if (quote >= 0 && line.length - quote <= MAX_PENDING_QUOTE) {
+        cut = quote;
+        moved = true;
       }
     }
     return cut;

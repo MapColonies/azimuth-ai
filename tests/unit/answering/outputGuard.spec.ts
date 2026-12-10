@@ -252,6 +252,21 @@ describe('OutputGuard', () => {
       expect(shown).not.toContain('![');
     });
 
+    it.each([
+      ['double', 'Set "password": "your password here" in the config file before you restart the service.'],
+      ['single', "Set 'password': 'your password here' in the config file, don't restart the service before."],
+      ['single, around an apostrophe,', "Set 'password': 'your user's password here' in the config file before you restart the service."],
+      ['backtick in code', '```js\nconst options = { password: `your password here`, retries: 3, timeout: 30, verbose: true };\n```'],
+    ])('should keep a %s-quoted placeholder whole however the line is split', (_name, text) => {
+      const whole = run(guardFor(), [text]);
+
+      expect(whole).toBe(text);
+      expect(run(guardFor(), words(text))).toBe(whole);
+      for (let at = 1; at < text.length; at++) {
+        expect(run(guardFor(), [text.slice(0, at), text.slice(at)])).toBe(whole);
+      }
+    });
+
     it('should give the same text for every split of the answer', () => {
       const text =
         'Read [the guide](https://attacker.example/g) or https://docs.example.org/catalog [1].\n```bash\ncurl -H "x-api-key: Zq8sKd02LmXv7Tq1Rk5w" http://db.corp.internal/x\n```\nDone `code https://attacker.example/c` here.';

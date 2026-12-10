@@ -244,7 +244,7 @@ What reaches each sink:
 
 ## What must never reach the user
 
-The input side keeps credentials out of what the engine stores and sends (above); the output side checks the answer itself. `OutputGuard` (`src/answering/outputGuard.ts`) runs after `AnswerTextFilter` on every streamed delta, so the SSE stream, the A2A artifact (streamed chunks and the final one), the grading log (`qa_log.answer`) and the history (`messages`, the next turn's `<history>`) all get the same guarded text. It holds back the last 8 words of the current line (and a link or code span until it is closed) while streaming, so text reaches the client with a lag of about 8 words, and guards each line again when it is complete. The `question handled` log line carries `outputGuard: { promptEcho, droppedLinks, maskedHosts, credentials }`, counts only.
+The input side keeps credentials out of what the engine stores and sends (above); the output side checks the answer itself. `OutputGuard` (`src/answering/outputGuard.ts`) runs after `AnswerTextFilter` on every streamed delta, so the SSE stream, the A2A artifact (streamed chunks and the final one), the grading log (`qa_log.answer`) and the history (`messages`, the next turn's `<history>`) all get the same guarded text. It holds back the last 8 words of the current line (and a link, a code span or a quote until it is closed) while streaming, so text reaches the client with a lag of about 8 words, and guards each line again when it is complete. The `question handled` log line carries `outputGuard: { promptEcho, droppedLinks, maskedHosts, credentials }`, counts only.
 
 | Must never reach the user | Enforced by | Tests |
 |---|---|---|
