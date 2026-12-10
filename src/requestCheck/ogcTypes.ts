@@ -2,7 +2,7 @@
  * Types of the OGC key-value parameter table, mined from the Corpus by `ogcMine.ts` (`ogcTable.ts` is the checked-in fallback).
  */
 
-/** The OGC services whose key-value requests are checked. WCS is documented too but is not in the ticket's scope. */
+/** The OGC services whose key-value requests are checked. WCS is documented too but not checked yet. */
 export type OgcServiceName = 'WMTS' | 'WFS' | 'CSW';
 
 /** How a value is read: `integer` is a whole number, `bbox` is `a1,b1,a2,b2[,crs]`. */

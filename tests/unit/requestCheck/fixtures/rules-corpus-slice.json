@@ -1,6 +1,6 @@
 {
   "sourceCorpusVersion": "490cf1961e64eb761440b6a7a21e99fac88a0a67aa9d18b713f64e9d82ee1c99",
-  "note": "Pages of the real Corpus (MAPCO-12491) cut down to the blocks the OGC miner and the host rules read: OGC protocol pages, key-value requests, host placeholders, the authentication page. Blocks over 4000 characters are dropped unless they hold a key-value request.",
+  "note": "Pages of the real Corpus cut down to the blocks the OGC miner and the host rules read: OGC protocol pages, key-value requests, host placeholders, the authentication page. Blocks over 4000 characters are dropped unless they hold a key-value request.",
   "pages": [
     {
       "path": "/docs/KnowledgeBase/MapViewers/map-viewers-comparison",

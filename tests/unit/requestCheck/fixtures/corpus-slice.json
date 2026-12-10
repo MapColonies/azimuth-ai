@@ -1,6 +1,6 @@
 {
   "sourceCorpusVersion": "490cf1961e64eb761440b6a7a21e99fac88a0a67aa9d18b713f64e9d82ee1c99",
-  "note": "Slice of the real azimuth-corpus.json (MAPCO-12491): the five OpenAPI specs plus every code block (and text blocks with a <..._URL>/ placeholder) of the doc pages.",
+  "note": "Slice of the real azimuth-corpus.json: the five OpenAPI specs plus every code block (and text blocks with a <..._URL>/ placeholder) of the doc pages.",
   "openapi": [
     {
       "id": "elevation-openapi",
