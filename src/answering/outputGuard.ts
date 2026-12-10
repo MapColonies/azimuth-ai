@@ -132,9 +132,9 @@ function count(text: string, part: string): number {
   return text.split(part).length - 1;
 }
 
-/** Where the quote still open at the end of `text` starts, or -1. An apostrophe inside a word (`don't`) neither opens nor closes one. */
-function openQuote(text: string, inFence: boolean): number {
-  let open = -1;
+/** Where the quote still open at the end of `text` starts, if one is. An apostrophe inside a word (`don't`) neither opens nor closes one. */
+function openQuote(text: string, inFence: boolean): number | undefined {
+  let open: number | undefined;
   for (let i = 0; i < text.length; i++) {
     const char = text[i] as string;
     const quote =
@@ -142,10 +142,10 @@ function openQuote(text: string, inFence: boolean): number {
     if (!quote) {
       continue;
     }
-    if (open < 0) {
+    if (open === undefined) {
       open = i;
     } else if (char === text[open]) {
-      open = -1;
+      open = undefined;
     }
   }
   return open;
@@ -317,7 +317,7 @@ class OutputGuard {
       }
       // the credential removal reads an unclosed quoted value to the end of the text, so a cut there can redact a placeholder
       const quote = openQuote(line.slice(0, cut), this.inFence);
-      if (quote >= 0 && line.length - quote <= MAX_PENDING_QUOTE) {
+      if (quote !== undefined && line.length - quote <= MAX_PENDING_QUOTE) {
         cut = quote;
         moved = true;
       }

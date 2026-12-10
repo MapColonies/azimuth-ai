@@ -281,6 +281,7 @@ describe('OutputGuard', () => {
 
       expect(whole).toBe(text);
       expect(run(guardFor(), words(text))).toBe(whole);
+
       for (let at = 1; at < text.length; at++) {
         expect(run(guardFor(), [text.slice(0, at), text.slice(at)])).toBe(whole);
       }
