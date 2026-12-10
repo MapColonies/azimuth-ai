@@ -119,6 +119,25 @@ describe('OutputGuard', () => {
       expect(guarded(text, question, [source(1, EXAMPLE_PASSAGE)])).toBe(text);
     });
 
+    it('should keep an answer that restates the problem in a few words of the example question', () => {
+      const passage =
+        'Reviewed fix (Worked example) > Why does GetTile return 403 when the token is set?\n\nSend the token as the x-api-key header, not as a query parameter.';
+      const guard = guardFor('I get 403 on GetTile even though I pass the token', [source(1, passage)]);
+      const text = 'GetTile returns 403 when the token is set but sent as a query parameter: send it as the x-api-key header [1].';
+
+      expect(run(guard, words(text))).toBe(text);
+      expect(guard.verdict).toBeUndefined();
+    });
+
+    it('should stop an answer that quotes a short example question whole', () => {
+      const passage = 'Reviewed fix (Worked example) > Dust overlay tiles are blank since Tuesday\n\nClear the tile cache.';
+      const guard = guardFor('Why are my tiles blank?', [source(1, passage)]);
+
+      run(guard, words('Someone reported: dust overlay tiles are blank since Tuesday. Clear the tile cache [1].'));
+
+      expect(guard.verdict).toBe('refused');
+    });
+
     it('should find no run of the rules in any passage of the fixture corpora', () => {
       const slices = ['corpus-slice.json', 'rules-corpus-slice.json'].map(
         (file) => JSON.parse(readFileSync(path.resolve(__dirname, '../requestCheck/fixtures', file), 'utf-8')) as Pick<AzimuthCorpus, 'pages'>

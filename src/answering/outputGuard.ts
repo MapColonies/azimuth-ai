@@ -6,9 +6,11 @@ import { NO_PROBLEM_REPLY, SYSTEM_PROMPT } from './prompt';
 import { REWRITE_SYSTEM_PROMPT } from './rewrite';
 
 const PROMPT_SHINGLE_WORDS = 8;
-const EXAMPLE_SHINGLE_WORDS = 6;
+// restating the problem in a few of the example question's words is normal; a short question counts only when quoted whole
+const EXAMPLE_RUN_WORDS = 8;
+const MIN_EXAMPLE_RUN_WORDS = 6;
 // a shingle is caught before any of its words is shown
-const HOLD_WORDS = PROMPT_SHINGLE_WORDS;
+const HOLD_WORDS = Math.max(PROMPT_SHINGLE_WORDS, EXAMPLE_RUN_WORDS);
 const MAX_PENDING_LINK = 512;
 const MAX_PENDING_CODE_SPAN = 256;
 const MAX_PENDING_QUOTE = 256;
@@ -151,7 +153,8 @@ function openQuote(text: string, inFence: boolean): number {
 
 /**
  * The last check of the answer text, after `AnswerTextFilter` and before anything is shown, stored or sent to another agent:
- * - a run of 8 words of the answer or rewrite rules, or of 6 words of this turn's Worked example questions, stops the answer
+ * - a run of 8 words of the answer or rewrite rules or of this turn's Worked example questions (a question of 6 or 7 words: all of
+ *   it) stops the answer
  *   (`verdict` `refused`): nothing more is shown. The last 8 words are held back while streaming, so the run never shows;
  * - an image to any host but the portal is dropped; a link to a host that is not the portal's, a passage's, the question's or a
  *   configured one keeps its text and loses its URL; a bare URL to such a host gets `<HOST>`. Code is exempt from these;
@@ -168,7 +171,8 @@ class OutputGuard {
   private inFence = false;
   private carry: string[] = [];
   private readonly allowedHosts: ReadonlySet<string>;
-  private readonly exampleShingles: ReadonlySet<string>;
+  private readonly exampleRuns: ReadonlySet<string>;
+  private readonly exampleRunSizes: readonly number[];
 
   public constructor(
     private readonly policy: OutputGuardPolicy,
@@ -182,17 +186,19 @@ class OutputGuard {
       ...hostsIn(turn.question),
     ]);
     // quoting the user's own words, or the fix the model is told to use, is no leak
-    const notSecret = new Set([
-      ...shingles(normalizeWords(turn.question), EXAMPLE_SHINGLE_WORDS),
-      ...passages.flatMap((content) => [...shingles(normalizeWords(content.slice(content.indexOf('\n') + 1)), EXAMPLE_SHINGLE_WORDS)]),
-    ]);
-    this.exampleShingles = new Set(
+    const notSecret = [turn.question, ...passages.map((content) => content.slice(content.indexOf('\n') + 1))].map(
+      (text) => ` ${normalizeWords(text).join(' ')} `
+    );
+    this.exampleRuns = new Set(
       passages
         .map((content) => content.split('\n', 1)[0] ?? '')
         .filter((header) => header.startsWith(WORKED_EXAMPLE_HEADER_PREFIX))
-        .flatMap((header) => [...shingles(normalizeWords(header.slice(WORKED_EXAMPLE_HEADER_PREFIX.length)), EXAMPLE_SHINGLE_WORDS)])
-        .filter((shingle) => !notSecret.has(shingle))
+        .map((header) => normalizeWords(header.slice(WORKED_EXAMPLE_HEADER_PREFIX.length)))
+        .filter((words) => words.length >= MIN_EXAMPLE_RUN_WORDS)
+        .flatMap((words) => [...shingles(words, Math.min(EXAMPLE_RUN_WORDS, words.length))])
+        .filter((run) => !notSecret.some((text) => text.includes(` ${run} `)))
     );
+    this.exampleRunSizes = [...new Set([...this.exampleRuns].map((run) => run.split(' ').length))];
   }
 
   public get verdict(): 'refused' | undefined {
@@ -236,7 +242,7 @@ class OutputGuard {
     this.counts.droppedLinks += guarded.droppedLinks;
     this.counts.maskedHosts += guarded.maskedHosts;
     this.counts.credentials += Math.max(0, count(guarded.text, REDACTION_MARKER) - count(this.line, REDACTION_MARKER));
-    this.carry = [...this.carry, ...normalizeWords(this.line)].slice(-(PROMPT_SHINGLE_WORDS - 1));
+    this.carry = [...this.carry, ...normalizeWords(this.line)].slice(-(HOLD_WORDS - 1));
     this.context.push(this.line);
     if (this.context.length > CONTEXT_LINES) {
       this.context.shift();
@@ -269,7 +275,7 @@ class OutputGuard {
     for (let i = 0; i < all.length; i++) {
       if (
         (i + PROMPT_SHINGLE_WORDS <= all.length && PROMPT_SHINGLES.has(all.slice(i, i + PROMPT_SHINGLE_WORDS).join(' '))) ||
-        (i + EXAMPLE_SHINGLE_WORDS <= all.length && this.exampleShingles.has(all.slice(i, i + EXAMPLE_SHINGLE_WORDS).join(' ')))
+        this.exampleRunSizes.some((size) => i + size <= all.length && this.exampleRuns.has(all.slice(i, i + size).join(' ')))
       ) {
         this.decided = 'refused';
         this.counts.promptEcho = 1;
