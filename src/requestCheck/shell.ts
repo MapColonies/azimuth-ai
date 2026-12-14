@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-magic-numbers -- string scanning: character offsets and the -1 sentinel of indexOf */
 /**
- * A small POSIX-shell-like tokenizer for pasted curl commands.
+ * A small POSIX-shell-like tokenizer for pasted curl commands, and the quoting of the curl commands the engine suggests.
  * It understands single and double quotes, $'...' strings, backslash escapes and line continuations (`\`, `^` and a backtick before a newline),
  * and stops at the end of the logical line, at `|`, `;` and `&&`.
  */
@@ -104,5 +104,9 @@ function tokenizeCommand(input: string, start: number): TokenizeResult {
   return { tokens, end: index };
 }
 
-export { tokenizeCommand };
+function shellQuote(text: string): string {
+  return `'${text.replace(/'/g, `'\\''`)}'`;
+}
+
+export { shellQuote, tokenizeCommand };
 export type { TokenizeResult };

@@ -4,6 +4,7 @@ import { CREDENTIAL_PARAM, isPlaceholder } from './ogcMine';
 import { isPlaceholderCredential } from './auth';
 import { parseRequest } from './parseRequest';
 import { toUpperSnake } from './schemaUtils';
+import { shellQuote } from './shell';
 import type { OgcExample, OgcOperation, OgcParam, OgcServiceTable, OgcTable } from './ogcTypes';
 import type { ParsedRequest, SuggestionOutcome } from './types';
 
@@ -30,10 +31,6 @@ function lower(text: string): string {
 
 function matches(param: OgcParam, name: string): boolean {
   return [param.name, ...(param.aliases ?? [])].some((candidate) => lower(candidate) === lower(name));
-}
-
-function shellQuote(text: string): string {
-  return `'${text.replace(/'/g, `'\\''`)}'`;
 }
 
 function encodeValue(value: string): string {

@@ -4,6 +4,7 @@ import { isPlaceholder } from './json';
 import { parseRequest } from './parseRequest';
 import type { HostPlaceholder } from './placeholders';
 import { collectObjectShape, deref, editDistance, isObject, schemaDefault, toUpperSnake } from './schemaUtils';
+import { shellQuote } from './shell';
 import type { IndexedOperation, IndexedSpec, SpecIndex } from './specIndex';
 import { isAuthName, validateRequest, type ValidationResult } from './validate';
 import type { MatchResult, ParsedRequest, Problem, QueryParam, SuggestionOutcome } from './types';
@@ -31,10 +32,6 @@ function encodeValue(value: string): string {
 
 function renderQuery(query: QueryParam[]): string {
   return query.map(({ name, value }) => `${encodeURIComponent(name)}=${encodeValue(value)}`).join('&');
-}
-
-function shellQuote(text: string): string {
-  return `'${text.replace(/'/g, `'\\''`)}'`;
 }
 
 function renderBody(body: unknown): string {
