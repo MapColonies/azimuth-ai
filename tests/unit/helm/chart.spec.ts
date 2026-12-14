@@ -208,11 +208,17 @@ describe.skipIf(!HELM_AVAILABLE)('helm chart', () => {
     expect(configMapData(render([...ENV, '--set', 'a2a.enabled=true,a2a.publicUrl=https://azimuth.example.test/a2a'])).A2A_ENABLED).toBe('true');
   });
 
-  it('should label the Route only with route.labels, so a router that selects by label can admit it', () => {
+  it('should give the Route the chart labels and route.labels, so a router that selects by label can admit it', () => {
     const routeOf = (rendered: string): string => rendered.split(/^---$/m).find((part) => /^kind: Route$/m.test(part)) ?? '';
+    const route = routeOf(render(ENV));
+    const labelled = routeOf(render([...ENV, '--set', 'route.labels.router=public']));
 
-    expect(routeOf(render(ENV))).not.toMatch(/^ {2}labels:/m);
-    expect(routeOf(render([...ENV, '--set', 'route.labels.router=public']))).toMatch(/^ {2}labels:\n {4}router: public$/m);
+    expect(route).toMatch(/^ {2}labels:\n {4}helm\.sh\/chart: /m);
+    expect(route).toMatch(/^ {4}app\.kubernetes\.io\/name: azimuth-ai$/m);
+    expect(route).toMatch(/^ {4}mapcolonies\.io\/environment: development$/m);
+    expect(route).not.toMatch(/^ {4}router: /m);
+    expect(labelled).toMatch(/^ {4}app\.kubernetes\.io\/name: azimuth-ai$/m);
+    expect(labelled).toMatch(/^ {4}router: public$/m);
   });
 
   it('should keep A2A off and render no Worked examples by default', () => {

@@ -6,10 +6,11 @@ apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
   name: {{ include "azimuth-ai.fullname" . }}
-  {{- with .Values.route.labels }}
   labels:
+    {{- include "azimuth-ai.labels" . | nindent 4 }}
+    {{- with .Values.route.labels }}
     {{- toYaml . | nindent 4 }}
-  {{- end }}
+    {{- end }}
   annotations:
     {{- if .Values.route.rewriteTarget }}
     haproxy.router.openshift.io/rewrite-target: {{ .Values.route.rewriteTarget }}
