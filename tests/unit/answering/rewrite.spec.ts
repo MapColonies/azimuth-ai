@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { isNonEnglish } from '@src/answering/language';
 import { buildRewriteMessages, cleanQuery, QueryRewriter, REWRITE_PROMPT_VERSION, REWRITE_SYSTEM_PROMPT } from '@src/answering/rewrite';
 import { LlmUnavailableError, type ChatModel, type ChatModelEvent } from '@src/llm/chatModel';
-import { FAKE_REWRITE_MARKER, fakeRewrite, isRewriteRequest } from '../../../scripts/fake-llm/server.mjs';
+import { FAKE_REWRITE_MARKER, fakeRewrite, isRewriteRequest } from '../../../scripts/fake-llm/rewrite.mjs';
 
 const HISTORY = [
   { question: 'How do I find the bounding box of a raster layer?', answer: 'Use CSW GetRecords [1].' },
