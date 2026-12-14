@@ -276,6 +276,8 @@ describe('OutputGuard', () => {
       ['single', "Set 'password': 'your password here' in the config file, don't restart the service before."],
       ['single, around an apostrophe,', "Set 'password': 'your user's password here' in the config file before you restart the service."],
       ['backtick in code', '```js\nconst options = { password: `your password here`, retries: 3, timeout: 30, verbose: true };\n```'],
+      ['double, after a Hebrew gershayim,', 'לפי צה"ל הגדירו "password": "your password here" בקובץ ההגדרות לפני שמפעילים מחדש את השירות.'],
+      ['single, after a closing apostrophe,', "Set the users' 'password': 'your password here' in the config file before you restart the service."],
     ])('should keep a %s-quoted placeholder whole however the line is split', (_name, text) => {
       const whole = run(guardFor(), [text]);
 
