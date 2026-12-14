@@ -76,7 +76,7 @@ function parseTables(text: string): MarkdownTable[] {
   let current: string[][] = [];
   const flush = (): void => {
     const [header, separator, ...rows] = current;
-    if (header !== undefined && separator?.every((cell) => /^:?-{2,}:?$/.test(cell)) === true) {
+    if (header !== undefined && separator?.every((cell) => /^:?-+:?$/.test(cell)) === true) {
       tables.push({ header, rows });
     }
     current = [];

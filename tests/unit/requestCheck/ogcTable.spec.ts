@@ -99,6 +99,35 @@ describe('OGC parameter table', () => {
     expect(mineOgcTable({ pages: [...slice.pages].reverse() })).toEqual(OGC_TABLE);
   });
 
+  it('should mine the same table from delimiter rows with one dash and any alignment', () => {
+    const variants = ['-', ':-', '-:', ':-:'];
+    const delimiterRow = /^\s*\|(?:\s*:?-+:?\s*\|)+\s*$/;
+    const oneDash = (text: string): string =>
+      text
+        .split('\n')
+        .map((line) => {
+          if (!delimiterRow.test(line)) {
+            return line;
+          }
+          const cells = line.trim().slice(1, -1).split('|');
+          return `| ${cells.map((_, column) => variants[column % variants.length]).join(' | ')} |`;
+        })
+        .join('\n');
+    const slice = loadRulesSlice();
+    const rewritten: CorpusLike = {
+      pages: slice.pages.map((page) => ({
+        ...page,
+        sections: page.sections.map((section) => ({
+          ...section,
+          blocks: section.blocks.map((block) => (block.type === 'text' && 'text' in block ? { ...block, text: oneDash(block.text) } : block)),
+        })),
+      })),
+    };
+
+    expect(JSON.stringify(rewritten)).not.toContain('| --- |');
+    expect(mineOgcTableOrFallback(rewritten)).toEqual({ table: OGC_TABLE });
+  });
+
   it('should hold the 24 key-value examples of the docs: 17 WFS, 6 WMTS and 1 CSW', () => {
     const examples = extractKvpExamples(loadRulesSlice());
 
