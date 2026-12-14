@@ -1,7 +1,7 @@
 import type { Source } from '@src/retrieval/sources';
 import type { SuggestedRequest } from './pastedRequest';
 
-/** The answer contract shared by every transport (the widget SSE endpoint now, A2A later). See the design §3. */
+/** The answer contract shared by every transport (the widget SSE endpoint and A2A). See the design §3. */
 export type AnswerOutcome = 'answered' | 'not_covered' | 'refused' | 'handoff';
 
 export type AnswerErrorCode = 'llm_unavailable' | 'budget_exhausted' | 'internal';
