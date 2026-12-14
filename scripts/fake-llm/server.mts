@@ -20,6 +20,7 @@
  */
 /* eslint-disable @typescript-eslint/naming-convention -- the OpenAI wire format uses snake_case */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { text as readText } from 'node:stream/consumers';
 import { pathToFileURL } from 'node:url';
 
 /** Must equal NOT_COVERED_SENTINEL, REFUSED_SENTINEL and HANDOFF_SENTINEL of src/answering/prompt.ts (a unit test checks it). */
@@ -273,14 +274,6 @@ function tokenize(text: string): string[] {
   return text.match(/\S+\s*/g) ?? [text];
 }
 
-async function readBody(req: IncomingMessage): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) {
-    chunks.push(chunk as Buffer);
-  }
-  return Buffer.concat(chunks).toString('utf-8');
-}
-
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(body));
@@ -291,7 +284,7 @@ const sleep = async (ms: number): Promise<void> => new Promise((resolve) => setT
 async function handleCompletion(req: IncomingMessage, res: ServerResponse, options: FakeLlmOptions): Promise<void> {
   let body: ChatRequestBody;
   try {
-    const raw = await readBody(req);
+    const raw = await readText(req);
     options.stats?.requestBodies?.push(raw);
     body = JSON.parse(raw) as ChatRequestBody;
   } catch {
