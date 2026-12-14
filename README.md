@@ -433,3 +433,5 @@ helm upgrade --install azimuth-ai ./helm -n <namespace> -f <environment values>
 ```
 
 Before the first install: the Postgres database must have the `vector` extension; the database credentials, the LLM API key and the A2A API keys are Secrets (see [Helm](#helm)); and while the Corpus is not published, it comes from a ConfigMap (`corpus.configMap.name`). `tests/unit/helm/fixtures/values-environment.yaml` shows the shape of an environment values file.
+
+The widget calls the engine from visitors' browsers, so the Route host must be reachable wherever the portal is read. When that takes a router other than the cluster default (one that admits only Routes with a given label), set the label in `route.labels`.

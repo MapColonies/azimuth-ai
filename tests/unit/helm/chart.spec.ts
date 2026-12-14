@@ -208,6 +208,13 @@ describe.skipIf(!HELM_AVAILABLE)('helm chart', () => {
     expect(configMapData(render([...ENV, '--set', 'a2a.enabled=true,a2a.publicUrl=https://azimuth.example.test/a2a'])).A2A_ENABLED).toBe('true');
   });
 
+  it('should label the Route only with route.labels, so a router that selects by label can admit it', () => {
+    const routeOf = (rendered: string): string => rendered.split(/^---$/m).find((part) => /^kind: Route$/m.test(part)) ?? '';
+
+    expect(routeOf(render(ENV))).not.toMatch(/^ {2}labels:/m);
+    expect(routeOf(render([...ENV, '--set', 'route.labels.router=public']))).toMatch(/^ {2}labels:\n {4}router: public$/m);
+  });
+
   it('should keep A2A off and render no Worked examples by default', () => {
     const env = configMapData(render(ENV));
 

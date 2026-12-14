@@ -265,6 +265,7 @@ route:
   enabled: true
   path: /
   host: ''
+  labels: {}  # e.g. the label a router selects its Routes by, when the Route must be served by a router other than the default
   timeout:
     enabled: false  # defaults to 30s by openshift
     duration: 60s  # supported units (us, ms, s, m, h, d)
