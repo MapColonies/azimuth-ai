@@ -1,5 +1,5 @@
 import { HOST_MARKER, hostMatcher, hostsIn, maskHosts, type HostMatcher } from '@common/hosts';
-import { redactCredentials, REDACTION_MARKER } from '@src/redaction';
+import { openQuotedValueStart, redactCredentials, REDACTION_MARKER } from '@src/redaction';
 import type { SourceWithPassages } from '@src/retrieval/sources';
 import { WORKED_EXAMPLE_HEADER_PREFIX } from '@src/workedExamples/types';
 import { NO_PROBLEM_REPLY, SYSTEM_PROMPT } from './prompt';
@@ -20,7 +20,6 @@ const CONTEXT_LINES = 20;
 
 const WORD = /[\p{L}\p{N}]+/gu;
 const WORD_CHAR = /^[\p{L}\p{N}]$/u;
-const SEPARATOR_QUOTE = /(?::=|=>|[:=]|%3a|%3d)[ \t\u00a0]*[fbru@]{0,2}(\\?["'`]|%22|%27)/gi;
 const FENCE_LINE = /^ {0,3}(?:```|~~~)/;
 const LINK_TAIL = String.raw`\(\s*<?([^\s)>]*)>?(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)`;
 const IMAGE = new RegExp(String.raw`!\[[^\]\n]*\]${LINK_TAIL}`, 'g');
@@ -150,21 +149,6 @@ function openQuote(text: string, inFence: boolean): number | undefined {
     }
   }
   return open;
-}
-
-/**
- * Where the first quoted value after a `:` or `=` that is not closed yet starts, if one is: the quote the credential removal reads. Pairing
- * quotes from the start of the line misses it when a stray quote comes first (Hebrew gershayim in `צה"ל`, the apostrophe in `users'`).
- */
-function openSeparatorQuote(text: string): number | undefined {
-  for (const match of text.matchAll(SEPARATOR_QUOTE)) {
-    const quote = match[1] as string;
-    const end = match.index + match[0].length;
-    if (!text.includes(quote.replace(/^\\/, ''), end)) {
-      return end - quote.length;
-    }
-  }
-  return undefined;
 }
 
 /**
@@ -331,8 +315,10 @@ class OutputGuard {
           moved = true;
         }
       }
-      // the credential removal reads an unclosed quoted value to the end of the text, so a cut there can redact a placeholder
-      const quote = Math.min(openQuote(line.slice(0, cut), this.inFence) ?? Infinity, openSeparatorQuote(line.slice(0, cut)) ?? Infinity);
+      // the credential removal reads an unclosed quoted value to the end of the text, so a cut there can redact a placeholder. Pairing
+      // quotes from the start of the line misses that value when a stray quote comes first (the gershayim in `צה"ל`, `users'`).
+      const beforeCut = line.slice(0, cut);
+      const quote = Math.min(openQuote(beforeCut, this.inFence) ?? Infinity, openQuotedValueStart(beforeCut) ?? Infinity);
       if (quote !== Infinity && line.length - quote <= MAX_PENDING_QUOTE) {
         cut = quote;
         moved = true;

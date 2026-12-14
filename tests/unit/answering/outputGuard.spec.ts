@@ -278,6 +278,18 @@ describe('OutputGuard', () => {
       ['backtick in code', '```js\nconst options = { password: `your password here`, retries: 3, timeout: 30, verbose: true };\n```'],
       ['double, after a Hebrew gershayim,', 'לפי צה"ל הגדירו "password": "your password here" בקובץ ההגדרות לפני שמפעילים מחדש את השירות.'],
       ['single, after a closing apostrophe,', "Set the users' 'password': 'your password here' in the config file before you restart the service."],
+      [
+        'single, a call argument after a closing apostrophe,',
+        "In the users' script, call setRequestHeader('x-api-key', 'your API key here') before you send the request to the server.",
+      ],
+      [
+        'single, concatenated after a closing apostrophe,',
+        "In the users' script, build the URL from '?token=' + 'your token here' before you send it to the server.",
+      ],
+      [
+        'URL-encoded, after a double-encoded separator,',
+        'The query is filter=password%253a%22your password here%22 and you send it to the server again.',
+      ],
     ])('should keep a %s-quoted placeholder whole however the line is split', (_name, text) => {
       const whole = run(guardFor(), [text]);
 

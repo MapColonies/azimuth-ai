@@ -333,6 +333,26 @@ const wholeHandler =
     return REDACTION_MARKER;
   };
 
+const QUOTED_VALUE_RULES = [CONCAT_PAIR, KEY_VALUE, CALL_PAIR, NAME_VALUE];
+
+/**
+ * Where the first quoted value that `redactCredentials` would read to the end of `text` starts, if one does: a value whose closing quote
+ * has not come yet. A stream must not be redacted at that point, because the value may still turn out to be a placeholder.
+ */
+export const openQuotedValueStart = (text: string): number | undefined => {
+  let first: number | undefined;
+  for (const rule of QUOTED_VALUE_RULES) {
+    for (const match of text.matchAll(rule)) {
+      const { head = '', vq } = (match.groups ?? {}) as Groups;
+      const start = match.index + head.length;
+      if (vq !== undefined && !text.startsWith(vq, match.index + match[0].length) && (first === undefined || start < first)) {
+        first = start;
+      }
+    }
+  }
+  return first;
+};
+
 /**
  * Remove the credentials from a piece of text and keep everything else, so a request stays readable and parseable:
  * `?token=<REDACTED>`, `-H 'x-api-key: <REDACTED>'`. Hostnames, IPs, ports, paths, ids and documented placeholders (`<TOKEN>`,

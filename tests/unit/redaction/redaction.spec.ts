@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { redactCredentials, REDACTION_MARKER } from '@src/redaction';
+import { openQuotedValueStart, redactCredentials, REDACTION_MARKER } from '@src/redaction';
 import { FAKE_JWT, NEGATIVE_CASES, POSITIVE_CASES, type CredentialForm } from './fixtures';
 
 const REQUIRED_FORMS: CredentialForm[] = [
@@ -238,5 +238,25 @@ describe('redactCredentials known gaps', () => {
     ['a header with its value on the next line', `x-api-key:\n${SECRET}`],
   ])('should remove a credential in %s', (_name, input) => {
     expect(redactCredentials(input).text).not.toContain(SECRET);
+  });
+});
+
+describe('openQuotedValueStart', () => {
+  it.each([
+    ['a key and value pair', `Set "password": "your`, `"your`],
+    ['a pair after a double-encoded separator', 'filter=password%253a%22your', '%22your'],
+    ['a call argument', `call setRequestHeader('x-api-key', 'your`, `'your`],
+    ['a concatenated literal', `build '?token=' + 'your`, `'your`],
+    ['a name and value pair', `{"name": "x-api-key", "value": "your`, `"your`],
+  ])('should find the open value of %s', (_name, text, value) => {
+    expect(openQuotedValueStart(text)).toBe(text.length - value.length);
+  });
+
+  it.each([
+    ['a closed value', `Set "password": "your password here" and go`],
+    ['a quote that is no value', `In the users' script, call it`],
+    ['a pair with no quote', 'password: your'],
+  ])('should find nothing in %s', (_name, text) => {
+    expect(openQuotedValueStart(text)).toBeUndefined();
   });
 });
