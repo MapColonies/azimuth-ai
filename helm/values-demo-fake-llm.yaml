@@ -3,7 +3,7 @@
 fakeLlm:
   enabled: true
 
-# the fake LLM replaces these, and the chart rejects them next to fakeLlm.enabled
+# the fake LLM replaces these; the chart rejects llm.baseUrl, llm.model and llm.secret.name next to fakeLlm.enabled
 llm:
   baseUrl: ''
   model: ''
