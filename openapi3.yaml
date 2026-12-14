@@ -98,9 +98,9 @@ paths:
                 $ref: '#/components/schemas/chatError'
         429:
           description: >-
-            Over the per client IP rate limit or the global concurrency limit (code `rate_limited`), or the daily token budget is used up
-            (code `budget_exhausted`, Retry-After is the time to the next UTC midnight). CORS headers are sent for allowed origins, so the
-            browser can read this response.
+            Over the per client IP rate limit or the global concurrency limit (code `rate_limited`), or the daily token budget or the
+            daily request cap is used up (code `budget_exhausted`, Retry-After is the time to the next UTC midnight). CORS headers are
+            sent for allowed origins, so the browser can read this response.
           headers:
             Retry-After:
               description: Seconds to wait before trying again
