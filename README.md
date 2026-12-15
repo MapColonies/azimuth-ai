@@ -405,7 +405,7 @@ Every key of [Configuration](#configuration) is a value (`helm/values.yaml` docu
 | Values | Env | |
 |---|---|---|
 | `server.*`, `telemetry.*` | `REQUEST_PAYLOAD_LIMIT`, `RESPONSE_COMPRESSION_ENABLED`, `LOG_LEVEL`, `LOG_PRETTY_PRINT_ENABLED`, `OPENTELEMETRY_LOGGING_ENABLED`, `OTLP_LOGGER_ENDPOINT_URL`, `OTEL_RESOURCE_ATTRIBUTES`, `TELEMETRY_TRACING_*` | the boilerplate's keys: OpenTelemetry logging and tracing are on by default, pointed at `localhost`, so an environment sets `telemetry.*.url` (or `global.telemetry`) or turns them off |
-| `db.*` | `DB_*` | host, port, database, schema, TLS. `DB_USER` and `DB_PASSWORD` come from the Secret `db.secret.name` (keys `usernameKey`, `passwordKey`, default the `username` and `password` of a CloudNativePG `<cluster>-app` Secret). `hostKey`, `portKey`, `databaseKey` take those from the Secret too |
+| `db.*` | `DB_*` | host, port, database, schema, TLS. `db.host` has no default: the chart refuses to render without it unless `db.secret.hostKey` is set. `DB_USER` and `DB_PASSWORD` come from the Secret `db.secret.name` (keys `usernameKey`, `passwordKey`, default the `username` and `password` of a CloudNativePG `<cluster>-app` Secret). `hostKey`, `portKey`, `databaseKey` take those from the Secret too |
 | `corpus.url`, `corpus.pollIntervalMs`, `fetchTimeoutMs`, `chunkMaxTokens`, `chunkOverlapTokens`, `embedBatchSize` | `CORPUS_*` | the chart sets `embedBatchSize: 2` (memory, see below) |
 | `portal.url`, `cors.allowedOrigins` | `PORTAL_URL`, `CORS_ALLOWED_ORIGINS` | |
 | `outputGuard.allowedHosts`, `internalHostPatterns` | `OUTPUT_GUARD_ALLOWED_HOSTS`, `OUTPUT_GUARD_INTERNAL_HOST_PATTERNS` | JSON arrays; a list replaces the engine default, an empty one keeps it |
@@ -432,6 +432,6 @@ Environment values (registry, database host, Route host, LLM provider) are kept 
 helm upgrade --install azimuth-ai ./helm -n <namespace> -f <environment values>
 ```
 
-Before the first install: the Postgres database must have the `vector` extension; the database credentials, the LLM API key and the A2A API keys are Secrets (see [Helm](#helm)); and while the Corpus is not published, it comes from a ConfigMap (`corpus.configMap.name`). `tests/unit/helm/fixtures/values-environment.yaml` shows the shape of an environment values file.
+Before the first install: the environment values must set `db.host` (or `db.secret.hostKey`), or the chart refuses to render; the Postgres database must have the `vector` extension; the database credentials, the LLM API key and the A2A API keys are Secrets (see [Helm](#helm)); and while the Corpus is not published, it comes from a ConfigMap (`corpus.configMap.name`). `tests/unit/helm/fixtures/values-environment.yaml` shows the shape of an environment values file.
 
 The widget calls the engine from visitors' browsers, so the Route host must be reachable wherever the portal is read. When that takes a router other than the cluster default (one that admits only Routes with a given label), set the label in `route.labels`.

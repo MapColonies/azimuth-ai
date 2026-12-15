@@ -208,6 +208,14 @@ describe.skipIf(!HELM_AVAILABLE)('helm chart', () => {
     expect(configMapData(render([...ENV, '--set', 'a2a.enabled=true,a2a.publicUrl=https://azimuth.example.test/a2a'])).A2A_ENABLED).toBe('true');
   });
 
+  it('should refuse to render without db.host, unless db.secret.hostKey reads the host from the Secret', () => {
+    const fromSecret = render(['--set', 'db.secret.hostKey=host']);
+
+    expect(renderFails([])).toContain('db.host is required');
+    expect(configMapData(fromSecret).DB_HOST).toBeUndefined();
+    expect(deploymentOf(fromSecret)).toMatch(/name: DB_HOST\n\s+valueFrom:\n\s+secretKeyRef:\n\s+name: "azimuth-ai-db"\n\s+key: "host"/);
+  });
+
   it('should give the Route the chart labels and route.labels, so a router that selects by label can admit it', () => {
     const routeOf = (rendered: string): string => rendered.split(/^---$/m).find((part) => /^kind: Route$/m.test(part)) ?? '';
     const route = routeOf(render(ENV));

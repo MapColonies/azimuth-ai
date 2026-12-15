@@ -76,7 +76,7 @@ image:
 
 # Postgres with the pgvector extension. Migrations never create the extension, so it must already be installed in the database
 db:
-  host: localhost  # required in practice: the in-cluster service of the Postgres, e.g. <cluster>-rw.<namespace>.svc
+  host: ''  # required unless secret.hostKey is set: the in-cluster service of the Postgres, e.g. <cluster>-rw.<namespace>.svc
   port: 5432
   database: azimuth
   schema: public
