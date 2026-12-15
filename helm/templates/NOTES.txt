@@ -1,0 +1,6 @@
+{{- if .Values.fakeLlm.enabled }}
+DEMO ONLY: fakeLlm.enabled is on. The engine talks to the fake LLM sidecar of its pod, so every answer is canned and none comes from a real model.
+{{- end }}
+{{- if .Values.route.enabled }}
+Route: oc get route {{ include "azimuth-ai.fullname" . }} -n {{ .Release.Namespace }}   then   curl https://<route host>/health
+{{- end }}

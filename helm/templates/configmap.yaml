@@ -1,12 +1,32 @@
 {{- $server := .Values.server -}}
 {{- $telemetry := .Values.telemetry -}}
-{{- $tracingUrl := include "ts-server-boilerplate.tracingUrl" . -}}
-{{- $opentelemetryLoggingUrl := include "ts-server-boilerplate.opentelemetryLoggingUrl" . -}}
+{{- $tracingUrl := include "azimuth-ai.tracingUrl" . -}}
+{{- $opentelemetryLoggingUrl := include "azimuth-ai.opentelemetryLoggingUrl" . -}}
+{{- /* same resolution as the labels of the mclabels subchart: mclabels.environment, else global.mclabels.environment */ -}}
+{{- $production := eq (include "environmentMerged" . | trim) "production" -}}
+{{- $corpusFromConfigMap := ne (toString .Values.corpus.configMap.name) "" -}}
+{{- if and $corpusFromConfigMap .Values.corpus.url -}}
+{{- fail "corpus.url and corpus.configMap.name are mutually exclusive: the Corpus comes from a URL or from a ConfigMap" -}}
+{{- end -}}
+{{- if and .Values.llmCache.enabled $production -}}
+{{- fail "llmCache.enabled is for development only and must not be set when the environment (mclabels.environment or global.mclabels.environment) is production" -}}
+{{- end -}}
+{{- if .Values.fakeLlm.enabled -}}
+{{- if $production -}}
+{{- fail "fakeLlm.enabled is demo only and must not be set when the environment (mclabels.environment or global.mclabels.environment) is production" -}}
+{{- end -}}
+{{- if or .Values.llm.baseUrl .Values.llm.model .Values.llm.secret.name -}}
+{{- fail "fakeLlm.enabled replaces llm.baseUrl and llm.model: leave llm.baseUrl, llm.model and llm.secret.name empty" -}}
+{{- end -}}
+{{- end -}}
+{{- if and .Values.a2a.enabled (not .Values.a2a.publicUrl) -}}
+{{- fail "a2a.publicUrl is required when a2a.enabled is true: the Agent Card advertises it, and the default http://localhost:8080/a2a is unreachable from an Orchestrator" -}}
+{{- end -}}
 {{- if .Values.enabled -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "ts-server-boilerplate.fullname" . }}
+  name: {{ include "azimuth-ai.fullname" . }}
 data:
   {{- with $server }}
   REQUEST_PAYLOAD_LIMIT: {{ .requestPayloadLimit | quote }}
@@ -20,7 +40,7 @@ data:
   OPENTELEMETRY_LOGGING_ENABLED: 'true'
   OTLP_LOGGER_ENDPOINT_URL: {{ $opentelemetryLoggingUrl | quote }}
   {{- if .resourceAttributes }}
-  OTEL_RESOURCE_ATTRIBUTES: {{ include "ts-server-boilerplate.otelResourceAttributes" .resourceAttributes | quote }}
+  OTEL_RESOURCE_ATTRIBUTES: {{ include "azimuth-ai.otelResourceAttributes" .resourceAttributes | quote }}
   {{- end }}
   {{- end }}
   {{- end }}
@@ -28,6 +48,221 @@ data:
   TELEMETRY_TRACING_ENABLED: 'true'
   TELEMETRY_TRACING_URL: {{ $tracingUrl | quote }}
   {{- end }}
+  {{- end }}
+  {{- with .Values.db }}
+  {{- if not .secret.hostKey }}
+  DB_HOST: {{ required "db.host is required" .host | quote }}
+  {{- end }}
+  {{- if not .secret.portKey }}
+  DB_PORT: {{ .port | quote }}
+  {{- end }}
+  {{- if not .secret.databaseKey }}
+  DB_NAME: {{ .database | quote }}
+  {{- end }}
+  DB_SCHEMA: {{ .schema | quote }}
+  DB_RUN_MIGRATIONS: {{ .runMigrations | quote }}
+  {{- if ne (toString .maxConnections) "" }}
+  DB_MAX_CONNECTIONS: {{ .maxConnections | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .connectionTimeoutMs) "" }}
+  DB_CONNECTION_TIMEOUT_MS: {{ .connectionTimeoutMs | int64 | quote }}
+  {{- end }}
+  DB_SSL_ENABLED: {{ .ssl.enabled | quote }}
+  DB_SSL_REJECT_UNAUTHORIZED: {{ .ssl.rejectUnauthorized | quote }}
+  {{- if .ssl.caPath }}
+  DB_SSL_CA_PATH: {{ .ssl.caPath | quote }}
+  {{- end }}
+  {{- end }}
+  {{- if $corpusFromConfigMap }}
+  CORPUS_URL: {{ printf "file://%s/%s" (.Values.corpus.configMap.mountPath | trimSuffix "/") .Values.corpus.configMap.key | quote }}
+  {{- else if .Values.corpus.url }}
+  CORPUS_URL: {{ .Values.corpus.url | quote }}
+  {{- end }}
+  {{- with .Values.corpus }}
+  {{- if ne (toString .pollIntervalMs) "" }}
+  CORPUS_POLL_INTERVAL_MS: {{ .pollIntervalMs | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .fetchTimeoutMs) "" }}
+  CORPUS_FETCH_TIMEOUT_MS: {{ .fetchTimeoutMs | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .chunkMaxTokens) "" }}
+  CORPUS_CHUNK_MAX_TOKENS: {{ .chunkMaxTokens | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .chunkOverlapTokens) "" }}
+  CORPUS_CHUNK_OVERLAP_TOKENS: {{ .chunkOverlapTokens | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .embedBatchSize) "" }}
+  CORPUS_EMBED_BATCH_SIZE: {{ .embedBatchSize | int64 | quote }}
+  {{- end }}
+  {{- end }}
+  {{- with .Values.workedExamples }}
+  {{- if and .url (not .secret.name) }}
+  WORKED_EXAMPLES_URL: {{ .url | quote }}
+  {{- end }}
+  {{- if ne (toString .fetchTimeoutMs) "" }}
+  WORKED_EXAMPLES_FETCH_TIMEOUT_MS: {{ .fetchTimeoutMs | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .seedSetSimilarityThreshold) "" }}
+  WORKED_EXAMPLES_SEED_SIMILARITY_THRESHOLD: {{ .seedSetSimilarityThreshold | quote }}
+  {{- end }}
+  {{- end }}
+  {{- if .Values.portal.url }}
+  PORTAL_URL: {{ .Values.portal.url | quote }}
+  {{- end }}
+  {{- if .Values.cors.allowedOrigins }}
+  CORS_ALLOWED_ORIGINS: {{ .Values.cors.allowedOrigins | toJson | quote }}
+  {{- end }}
+  {{- with .Values.outputGuard }}
+  {{- if .allowedHosts }}
+  OUTPUT_GUARD_ALLOWED_HOSTS: {{ .allowedHosts | toJson | quote }}
+  {{- end }}
+  {{- if .internalHostPatterns }}
+  OUTPUT_GUARD_INTERNAL_HOST_PATTERNS: {{ .internalHostPatterns | toJson | quote }}
+  {{- end }}
+  {{- end }}
+  {{- with .Values.embeddings }}
+  {{- if .model }}
+  EMBEDDINGS_MODEL: {{ .model | quote }}
+  {{- end }}
+  {{- if ne (toString .dimensions) "" }}
+  EMBEDDINGS_DIMENSIONS: {{ .dimensions | int64 | quote }}
+  {{- end }}
+  {{- if .dtype }}
+  EMBEDDINGS_DTYPE: {{ .dtype | quote }}
+  {{- end }}
+  {{- if .queryInstruction }}
+  EMBEDDINGS_QUERY_INSTRUCTION: {{ .queryInstruction | quote }}
+  {{- end }}
+  {{- if .cacheDir }}
+  EMBEDDINGS_CACHE_DIR: {{ .cacheDir | quote }}
+  {{- end }}
+  {{- if ne (toString .allowRemoteModels) "" }}
+  EMBEDDINGS_ALLOW_REMOTE_MODELS: {{ .allowRemoteModels | quote }}
+  {{- end }}
+  {{- end }}
+  {{- with .Values.retrieval }}
+  {{- if ne (toString .candidates) "" }}
+  RETRIEVAL_CANDIDATES: {{ .candidates | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .topK) "" }}
+  RETRIEVAL_TOP_K: {{ .topK | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .rrfK) "" }}
+  RETRIEVAL_RRF_K: {{ .rrfK | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .relevanceFloor) "" }}
+  RETRIEVAL_RELEVANCE_FLOOR: {{ .relevanceFloor | quote }}
+  {{- end }}
+  {{- if .pathWeights }}
+  RETRIEVAL_PATH_WEIGHTS: {{ .pathWeights | toJson | quote }}
+  {{- end }}
+  {{- end }}
+  {{- if ne (toString .Values.chat.heartbeatMs) "" }}
+  CHAT_HEARTBEAT_MS: {{ .Values.chat.heartbeatMs | int64 | quote }}
+  {{- end }}
+  {{- with .Values.limits }}
+  {{- if ne (toString .trustedProxyHops) "" }}
+  LIMITS_TRUSTED_PROXY_HOPS: {{ .trustedProxyHops | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .ipRateLimit.windowMs) "" }}
+  LIMITS_IP_WINDOW_MS: {{ .ipRateLimit.windowMs | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .ipRateLimit.maxRequests) "" }}
+  LIMITS_IP_MAX_REQUESTS: {{ .ipRateLimit.maxRequests | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .maxQuestionChars) "" }}
+  LIMITS_MAX_QUESTION_CHARS: {{ .maxQuestionChars | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .maxConcurrentRequests) "" }}
+  LIMITS_MAX_CONCURRENT_REQUESTS: {{ .maxConcurrentRequests | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .concurrencyRetryAfterSeconds) "" }}
+  LIMITS_CONCURRENCY_RETRY_AFTER_SECONDS: {{ .concurrencyRetryAfterSeconds | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .dailyTokenBudget) "" }}
+  LIMITS_DAILY_TOKEN_BUDGET: {{ .dailyTokenBudget | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .dailyRequestCap) "" }}
+  LIMITS_DAILY_REQUEST_CAP: {{ .dailyRequestCap | int64 | quote }}
+  {{- end }}
+  {{- end }}
+  {{- with .Values.qaLog }}
+  {{- if ne (toString .retentionDays) "" }}
+  QA_LOG_RETENTION_DAYS: {{ .retentionDays | quote }}
+  {{- end }}
+  {{- if ne (toString .purgeIntervalMs) "" }}
+  QA_LOG_PURGE_INTERVAL_MS: {{ .purgeIntervalMs | int64 | quote }}
+  {{- end }}
+  {{- end }}
+  {{- with .Values.conversations }}
+  {{- if ne (toString .ttlHours) "" }}
+  CONVERSATION_TTL_HOURS: {{ .ttlHours | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .historyTurns) "" }}
+  CONVERSATION_HISTORY_TURNS: {{ .historyTurns | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .purgeIntervalMs) "" }}
+  CONVERSATION_PURGE_INTERVAL_MS: {{ .purgeIntervalMs | int64 | quote }}
+  {{- end }}
+  {{- end }}
+  {{- with .Values.handoff }}
+  {{- if .contactName }}
+  HANDOFF_CONTACT_NAME: {{ .contactName | quote }}
+  {{- end }}
+  {{- if .contactUrl }}
+  HANDOFF_CONTACT_URL: {{ .contactUrl | quote }}
+  {{- end }}
+  {{- if .channel }}
+  HANDOFF_CHANNEL: {{ .channel | quote }}
+  {{- end }}
+  {{- end }}
+  {{- with .Values.a2a }}
+  A2A_ENABLED: {{ .enabled | quote }}
+  {{- if .publicUrl }}
+  A2A_PUBLIC_URL: {{ .publicUrl | quote }}
+  {{- end }}
+  {{- if .apiKeyHeader }}
+  A2A_API_KEY_HEADER: {{ .apiKeyHeader | quote }}
+  {{- end }}
+  {{- if ne (toString .taskTtlMinutes) "" }}
+  A2A_TASK_TTL_MINUTES: {{ .taskTtlMinutes | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .maxTasks) "" }}
+  A2A_MAX_TASKS: {{ .maxTasks | int64 | quote }}
+  {{- end }}
+  {{- end }}
+  {{- if .Values.fakeLlm.enabled }}
+  # DEMO ONLY (fakeLlm.enabled): the sidecar of this pod answers, not a real model
+  LLM_BASE_URL: {{ printf "http://127.0.0.1:%d/v1" (.Values.fakeLlm.port | int) | quote }}
+  LLM_MODEL: "fake-model"
+  {{- else }}
+  {{- with .Values.llm }}
+  {{- if .baseUrl }}
+  LLM_BASE_URL: {{ .baseUrl | quote }}
+  {{- end }}
+  {{- if .model }}
+  LLM_MODEL: {{ .model | quote }}
+  {{- end }}
+  {{- end }}
+  {{- end }}
+  {{- with .Values.llm }}
+  {{- if .fallbackModels }}
+  LLM_FALLBACK_MODELS: {{ .fallbackModels | toJson | quote }}
+  {{- end }}
+  {{- if ne (toString .timeoutMs) "" }}
+  LLM_TIMEOUT_MS: {{ .timeoutMs | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .maxTokens) "" }}
+  LLM_MAX_TOKENS: {{ .maxTokens | int64 | quote }}
+  {{- end }}
+  {{- if ne (toString .temperature) "" }}
+  LLM_TEMPERATURE: {{ .temperature | quote }}
+  {{- end }}
+  {{- end }}
+  {{- /* always written, so an operator reads the value that is in force: development only, false everywhere else */}}
+  LLM_CACHE_ENABLED: {{ .Values.llmCache.enabled | quote }}
+  {{- if and .Values.llmCache.enabled .Values.llmCache.dir }}
+  LLM_CACHE_DIR: {{ .Values.llmCache.dir | quote }}
   {{- end }}
   npm_config_cache: /tmp/
   {{- with .Values.configManagement }}

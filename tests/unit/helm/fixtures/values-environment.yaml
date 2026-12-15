@@ -1,0 +1,55 @@
+# An environment's values as a deployment would layer them over values.yaml; every name here is a placeholder.
+cloudProvider:
+  dockerRegistryUrl: registry.example.test
+  imagePullSecretName: registry-pull
+  flavor: openshift
+
+mclabels:
+  environment: development
+
+image:
+  repository: infra/azimuth-ai
+
+route:
+  enabled: true
+  host: ''
+  path: /
+  tls:
+    enabled: true
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+
+db:
+  host: postgres-rw.databases.svc
+  port: 5432
+  database: azimuth
+  schema: public
+  runMigrations: true
+  secret:
+    name: azimuth-ai-db
+
+corpus:
+  url: ''
+  configMap:
+    name: azimuth-corpus
+
+portal:
+  url: https://mapcolonies.github.io/developer-portal
+
+cors:
+  allowedOrigins:
+    - https://mapcolonies.github.io
+    - http://localhost:3000
+
+llm:
+  baseUrl: https://llm.example.test/v1
+  model: primary-model
+  fallbackModels:
+    - fallback-model
+  secret:
+    name: azimuth-ai-llm
+    apiKeyKey: api-key
+
+telemetry:
+  logger:
+    level: info

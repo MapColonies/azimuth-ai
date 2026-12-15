@@ -1,17 +1,18 @@
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
-  name: ts-server-boilerplate
-  description: A boilerplate github repo for a REST API service in NodeJS for MapColonies
+  name: azimuth-ai
+  description: AzimuthAI engine, the retrieval-augmented docs chatbot service behind the MapColonies developer portal
   annotations:
-    github.com/project-slug: MapColonies/ts-server-boilerplate
+    github.com/project-slug: MapColonies/azimuth-ai
   tags:
     - nodejs
     - typescript
     - expressjs
-    - boilerplate
+    - chatbot
+    - rag
 spec:
   type: service
-  lifecycle: production
+  lifecycle: experimental
   owner: DevInfra
-  system: boilerplate
+  system: developer-portal

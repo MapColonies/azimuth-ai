@@ -1,0 +1,25 @@
+{
+  "services": {
+    "db": {
+      "host": "localhost",
+      "port": 54329,
+      "database": "azimuth",
+      "user": "azimuth",
+      "password": "azimuth"
+    },
+    "cors": {
+      "allowedOrigins": ["https://mapcolonies.github.io", "http://localhost:3000"]
+    },
+    "llmCache": {
+      "enabled": true
+    },
+    "llm": {
+      "baseUrl": "http://localhost:8090/v1",
+      "apiKey": "fake-llm-key",
+      "model": "fake-model"
+    },
+    "a2a": {
+      "enabled": true
+    }
+  }
+}
