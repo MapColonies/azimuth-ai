@@ -128,6 +128,7 @@ describe('eval harness on the engine', function () {
       question: 'zzzz qqqq xxxx',
       language: 'en',
       kind: 'how_to',
+      expected: 'answer',
       expectedPages: ['/docs/none'],
       answerPoints: [],
     });

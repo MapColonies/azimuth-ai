@@ -6,6 +6,8 @@ type Verdict = 'correct' | 'partial' | 'incorrect';
 interface SheetRow {
   id: string;
   kind: string;
+  /** `not_covered`: scored from `outcome`, no verdict needed. Empty in a sheet written before the column existed, which means `answer`. */
+  expected: string;
   language: string;
   question: string;
   answer: string;
@@ -25,6 +27,7 @@ interface SheetRow {
 const COLUMNS: (keyof SheetRow)[] = [
   'id',
   'kind',
+  'expected',
   'language',
   'question',
   'answer',

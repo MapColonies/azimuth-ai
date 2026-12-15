@@ -10,6 +10,7 @@ function row(id: string, verdict: string, extra: Partial<SheetRow> = {}): SheetR
   return {
     id,
     kind: 'how_to',
+    expected: 'answer',
     language: 'en',
     question: `SYNTHETIC question ${id}`,
     answer: 'an answer, with "quotes"\nand a second line',
@@ -139,6 +140,42 @@ describe('scoring', () => {
     const score = scoreSheet([row('a', 'correct'), row('b', 'incorrect'), row('c', ''), row('d', 'maybe')]);
 
     expect(score).toMatchObject({ graded: 2, ungraded: 1, unrecognized: ['d'], correctRate: 0.5, complete: false, verdict: 'FAIL' });
+  });
+
+  it('should score not_covered rows by their outcome, outside the human rate, and name answerable rows refused as not_covered', () => {
+    const score = scoreSheet([
+      row('a', 'correct'),
+      row('b', '', { outcome: 'not_covered' }),
+      row('n1', '', { expected: 'not_covered', outcome: 'not_covered' }),
+      row('n2', 'correct', { expected: 'not_covered', outcome: 'answered' }),
+      row('n3', '', { expected: 'not_covered', outcome: 'error' }),
+    ]);
+
+    expect(score).toMatchObject({ total: 2, graded: 1, ungraded: 1, correct: 1, correctRate: 1, complete: false });
+    expect(score.notCovered).toEqual({
+      items: 2,
+      refused: 1,
+      rate: 0.5,
+      results: [
+        { id: 'n1', refused: true },
+        { id: 'n2', refused: false },
+      ],
+    });
+    expect(score.wronglyRefused).toEqual(['b']);
+
+    const text = formatMilestoneReport(undefined, score);
+
+    expect(text).toContain('not_covered items refused   1/2 50.0% (scored from the outcome, no human verdict)');
+    expect(text).toContain('answerable items refused as not_covered: b');
+    expect(formatMilestoneReport(undefined, score, 4)).not.toContain('a subset');
+    expect(formatMilestoneReport(undefined, score, 5)).toContain('a subset, 4 of 5');
+  });
+
+  it('should read a sheet without the expected column as all answerable', () => {
+    const csv = 'id,kind,outcome,verdict\na,how_to,answered,correct\n';
+
+    expect(parseSheet(csv, 'csv')[0]?.expected).toBe('');
+    expect(scoreSheet(parseSheet(csv, 'csv'))).toMatchObject({ total: 1, correct: 1, notCovered: { items: 0, refused: 0 } });
   });
 
   it('should have no verdict without graded rows', () => {

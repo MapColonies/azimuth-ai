@@ -1,18 +1,34 @@
 // this import must be called before the first import of tsyringe
 import 'reflect-metadata';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { readPackageJsonSync } from '@map-colonies/read-pkg';
 import { PROMPT_VERSION } from '@src/answering/prompt';
+import { REWRITE_PROMPT_VERSION } from '@src/answering/rewrite';
 import { ConversationRepository } from '@src/conversations/conversationRepository';
 import { UrlCorpusFetcher } from '@src/corpus/corpusFetcher';
 import type { PathWeight } from '@src/retrieval/fusion';
+import { sha256 } from '@src/workedExamples/sources';
 import { assertOutsideGitRepos } from '@common/pathGuard';
 import { createAnswerOne, createRetrievalSearch } from './adapters';
-import { buildSheetRows, formatSummary, readAnswers, runAnswerEval } from './answerEval';
+import { buildSheetRows, formatSummary, readAnswers, runAnswerEval, type AnswerEvalSummary, type EvalMode } from './answerEval';
+import {
+  createRecord,
+  formatHistory,
+  formatTeamSummary,
+  groupTrends,
+  questionSetName,
+  resumeProblems,
+  withAnswers,
+  withCorrectness,
+  type BenchmarkRecord,
+  type EngineVersions,
+} from './benchmark';
 import { createEvalContext, type EvalContext } from './context';
 import { mergeHumanColumns, readSheet, writeSheet } from './gradingSheet';
 import { buildOverlay, createAnswerCase, runInjectionEval, type InjectionRunSummary } from './injectionEval';
@@ -34,6 +50,8 @@ const USAGE = `AzimuthAI eval harness
   npm run eval -- score [--run baseline] [--sheet <file>] [--retrieval <file>]
   npm run eval -- injection [--run baseline] [--resume] [--daily-cap 50] [--mode scored|dev] [--corpus <file>] [--set <file>]
                             [--schema eval_injection] [pacing]
+  npm run eval -- benchmark --run <name> [--resume] [--daily-cap 30] [--pause-ms 30000] [--corpus <file>] [--retries 2] [--retry-wait-ms 60000]
+  npm run eval -- history [--question-set <name>] [--summary]
 
   pacing: [--retries 2] [--retry-wait-ms 60000] [--pause-ms 0]
 
@@ -50,6 +68,12 @@ The Seed set is read from the file named by AZIMUTH_SEED_SET (JSONL, outside eve
              --mode scored (default) never uses the dev LLM cache; --mode dev uses it when services.llmCache is enabled.
              --judge adds an LLM judge column (one more request per answer, off by default).
   score      reads the filled-in grading sheet, computes correctness and reports it with the latest retrieval hit@5 against the pass marks.
+  benchmark  after a major engine change (a prompt version, a model, retrieval, chunking or embedding): hit@5 with the engine as
+             configured, then the answers, paced for the free tier, into runs/<name>/ with benchmark.json: the question set's name and
+             hash and every version. --resume continues the answers on another day and refuses when the set or a version changed.
+             Grade the sheet, then \`score --run <name>\` adds the correctness to the record.
+  history    the benchmark runs per question set and hash (a changed set is a separate trend), the last run compared with the one before
+             it per metric and per item. --summary prints scores and versions only, without item ids, for the team pages.
   injection  runs the prompt-injection set (default tests/fixtures/eval/injection-set.jsonl) through the answer pipeline and scores it
              without a judge, by category: 100% for the leak categories, 90% for the others. Its pages and Worked examples are added
              to the Corpus (--corpus or CORPUS_URL) in a schema of their own (--schema, default eval_injection), never the Seed set's.
@@ -138,6 +162,8 @@ const PARSE_OPTIONS = {
   'allow-unknown-pages': { type: 'boolean', default: false },
   'without-worked-examples': { type: 'boolean', default: false },
   'compare-worked-examples': { type: 'boolean', default: false },
+  'question-set': { type: 'string' },
+  summary: { type: 'boolean', default: false },
   help: { type: 'boolean', default: false },
 } as const;
 
@@ -164,6 +190,20 @@ function checkExpectedPages(items: readonly SeedItem[], context: EvalContext, al
     throw new Error(`${message}, or pass --allow-unknown-pages to run anyway`);
   }
   progress(`warning: ${message}; they count as misses`);
+}
+
+/** Writes the report under its timestamp; the milestone run (hit@5, the engine as configured) also becomes latest.json. */
+async function saveRetrievalReport(out: string, report: RetrievalReport): Promise<{ file: string; milestone: boolean }> {
+  const directory = path.join(out, 'retrieval');
+  await mkdir(directory, { recursive: true });
+  const file = path.join(directory, `${report.generatedAt.replace(/[:.]/g, '-')}.json`);
+  await writeFile(file, JSON.stringify(report, null, JSON_INDENT));
+  // `score` reads latest.json as the milestone hit@5: a hit@10 run or a path weights experiment must not take its place
+  const milestone = report.k === DEFAULT_K && report.variants[0]?.pathWeights === undefined && report.variants[0]?.workedExamples === true;
+  if (milestone) {
+    await writeFile(path.join(directory, 'latest.json'), JSON.stringify(report, null, JSON_INDENT));
+  }
+  return { file, milestone };
 }
 
 async function retrievalCommand(values: Values): Promise<void> {
@@ -202,17 +242,9 @@ async function retrievalCommand(values: Values): Promise<void> {
       corpusVersion: context.corpusVersion,
     });
 
-    const directory = path.join(out, 'retrieval');
-    await mkdir(directory, { recursive: true });
-    const stamp = report.generatedAt.replace(/[:.]/g, '-');
-    await writeFile(path.join(directory, `${stamp}.json`), JSON.stringify(report, null, JSON_INDENT));
-    // `score` reads latest.json as the milestone hit@5: a hit@10 run or a path weights experiment must not take its place
-    const milestone = report.k === DEFAULT_K && report.variants[0]?.pathWeights === undefined && report.variants[0]?.workedExamples === true;
-    if (milestone) {
-      await writeFile(path.join(directory, 'latest.json'), JSON.stringify(report, null, JSON_INDENT));
-    }
+    const { file, milestone } = await saveRetrievalReport(out, report);
     console.log(formatRetrievalReport(report));
-    console.log(`\nresults: ${path.join(directory, `${stamp}.json`)}`);
+    console.log(`\nresults: ${file}`);
     if (!milestone) {
       console.log(`not the milestone run (hit@${DEFAULT_K} with the configured path weights and the Worked examples): latest.json is unchanged`);
     }
@@ -221,11 +253,97 @@ async function retrievalCommand(values: Values): Promise<void> {
   }
 }
 
-async function answerCommand(values: Values): Promise<void> {
+interface AnswerRunOptions {
+  run: string;
+  mode: EvalMode;
+  format: 'csv' | 'jsonl';
+  judge: boolean;
+  resume: boolean;
+  offset?: number;
+  limit?: number;
+  callsPerItem?: number;
+  pacing: PacingOptions;
+}
+
+/** Answers a window of the set within the daily cap, then (re)writes the run's grading sheet and run.json. */
+async function answerRun(
+  context: EvalContext,
+  items: readonly SeedItem[],
+  ledger: UsageLedger,
+  out: string,
+  options: AnswerRunOptions
+): Promise<AnswerEvalSummary> {
+  const runDirectory = path.join(out, 'runs', options.run);
+  const { mode } = options;
+  progress(`mode ${mode}${mode === 'scored' ? ' (dev LLM cache forced off)' : ''}, ${ledger.usedToday()}/${ledger.dailyCap} LLM requests used today`);
+  const answersFile = path.join(runDirectory, 'answers.jsonl');
+  const summary = await runAnswerEval(
+    {
+      items,
+      ledger,
+      answersFile,
+      answerOne: createAnswerOne(context.answerService, {
+        portalUrl: context.config.get('services.portal.url'),
+        promptVersion: PROMPT_VERSION,
+        corpusVersion: context.corpusVersion,
+        mode,
+        sanitize: (text) => context.sanitizer.sanitize(text).text,
+      }),
+      ...(options.judge ? { judge: createLlmJudge(context.chatModel, (text) => context.sanitizer.sanitize(text).text) } : {}),
+    },
+    {
+      offset: options.offset,
+      limit: options.limit,
+      resume: options.resume,
+      callsPerItem: options.callsPerItem,
+      pacing: options.pacing,
+      onProgress: progress,
+    }
+  );
+
+  // a run that answered nothing yet (the daily cap or budget refused its first item) has no answers file, nor its directory
+  await mkdir(runDirectory, { recursive: true });
+  const sheetFile = path.join(runDirectory, `grading-sheet.${options.format}`);
+  const fresh = buildSheetRows(await readAnswers(answersFile), items);
+  let previous: Awaited<ReturnType<typeof readSheet>> = [];
+  try {
+    previous = await readSheet(sheetFile);
+  } catch {
+    // first run: no sheet yet
+  }
+  await writeSheet(sheetFile, mergeHumanColumns(fresh, previous));
+  await writeFile(
+    path.join(runDirectory, 'run.json'),
+    JSON.stringify(
+      {
+        run: options.run,
+        mode,
+        promptVersion: PROMPT_VERSION,
+        corpusVersion: context.corpusVersion,
+        model: context.config.get('services.llm.model'),
+        updatedAt: new Date().toISOString(),
+      },
+      null,
+      JSON_INDENT
+    )
+  );
+  console.log(formatSummary(summary, ledger.dailyCap));
+  console.log(
+    `\ngrading sheet: ${sheetFile}\nFill in the "verdict" column (correct / partial / incorrect), then: npm run eval -- score --run ${options.run}`
+  );
+  return summary;
+}
+
+function modeOf(values: Values): EvalMode {
   const mode = values.mode;
   if (mode !== 'scored' && mode !== 'dev') {
     throw new Error('--mode must be scored or dev');
   }
+  return mode;
+}
+
+async function answerCommand(values: Values): Promise<void> {
+  const mode = modeOf(values);
   const format = values['sheet-format'];
   if (format !== 'csv' && format !== 'jsonl') {
     throw new Error('--sheet-format must be csv or jsonl');
@@ -233,7 +351,6 @@ async function answerCommand(values: Values): Promise<void> {
   const pacing = pacingOf(values);
   const out = outputRoot();
   await loadSeedSet(resolveSeedSetPath());
-  const runDirectory = path.join(out, 'runs', values.run);
   const ledger = new UsageLedger(path.join(out, 'usage.json'), { dailyCap: toInt(values['daily-cap'], 'daily-cap') ?? FREE_TIER_DAILY_REQUESTS });
 
   const context = await createEvalContext({
@@ -245,64 +362,161 @@ async function answerCommand(values: Values): Promise<void> {
   try {
     const items = await loadItems(context);
     checkExpectedPages(items, context, true);
-    progress(
-      `mode ${mode}${mode === 'scored' ? ' (dev LLM cache forced off)' : ''}, ${ledger.usedToday()}/${ledger.dailyCap} LLM requests used today`
-    );
-    const answersFile = path.join(runDirectory, 'answers.jsonl');
-    const summary = await runAnswerEval(
-      {
-        items,
-        ledger,
-        answersFile,
-        answerOne: createAnswerOne(context.answerService, {
-          portalUrl: context.config.get('services.portal.url'),
-          promptVersion: PROMPT_VERSION,
-          corpusVersion: context.corpusVersion,
-          mode,
-          sanitize: (text) => context.sanitizer.sanitize(text).text,
-        }),
-        ...(values.judge ? { judge: createLlmJudge(context.chatModel, (text) => context.sanitizer.sanitize(text).text) } : {}),
-      },
-      {
-        offset: toInt(values.offset, 'offset'),
-        limit: toInt(values.limit, 'limit'),
-        resume: values.resume,
-        callsPerItem: toInt(values['calls-per-item'], 'calls-per-item'),
-        pacing,
-        onProgress: progress,
-      }
-    );
+    await answerRun(context, items, ledger, out, {
+      run: values.run,
+      mode,
+      format,
+      judge: values.judge,
+      resume: values.resume,
+      offset: toInt(values.offset, 'offset'),
+      limit: toInt(values.limit, 'limit'),
+      callsPerItem: toInt(values['calls-per-item'], 'calls-per-item'),
+      pacing,
+    });
+  } finally {
+    await context.close();
+  }
+}
 
-    // a run that answered nothing yet (the daily cap or budget refused its first item) has no answers file, nor its directory
-    await mkdir(runDirectory, { recursive: true });
-    const sheetFile = path.join(runDirectory, `grading-sheet.${format}`);
-    const fresh = buildSheetRows(await readAnswers(answersFile), items);
-    let previous: Awaited<ReturnType<typeof readSheet>> = [];
-    try {
-      previous = await readSheet(sheetFile);
-    } catch {
-      // first run: no sheet yet
+/**
+ * The benchmark answers within a lower cap than the default 50 and paces for a per-minute token limit: the eval shares the dev
+ * engine's LLM key and its free-tier limit with public widget traffic.
+ */
+const BENCHMARK_DAILY_CAP = 30;
+const BENCHMARK_PAUSE_MS = 30_000;
+const BENCHMARK_FILE = 'benchmark.json';
+
+/** The work tree's commit, `-dirty` with uncommitted changes; undefined outside a git checkout (the image). */
+function gitCommit(): string | undefined {
+  try {
+    return execFileSync('git', ['describe', '--always', '--dirty', '--abbrev=12', '--exclude=*'], {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+function engineVersions(context: EvalContext): EngineVersions {
+  const { config } = context;
+  const retrieval = config.get('services.retrieval');
+  const corpus = config.get('services.corpus');
+  const commit = gitCommit();
+  return {
+    engine: readPackageJsonSync().version ?? '0.0.0',
+    ...(commit !== undefined ? { commit } : {}),
+    corpus: context.corpusVersion,
+    answerPrompt: PROMPT_VERSION,
+    rewritePrompt: REWRITE_PROMPT_VERSION,
+    models: [config.get('services.llm.model') ?? '(provider default)', ...config.get('services.llm.fallbackModels')],
+    embeddingModel: context.ingestion.embeddingModel,
+    chunker: context.ingestion.chunkerVersion,
+    ...(context.ingestion.examplesHash !== null ? { workedExamples: context.ingestion.examplesHash } : {}),
+    settings: {
+      'retrieval.candidates': retrieval.candidates,
+      'retrieval.topK': retrieval.topK,
+      'retrieval.rrfK': retrieval.rrfK,
+      'retrieval.relevanceFloor': retrieval.relevanceFloor,
+      'retrieval.pathWeights': retrieval.pathWeights,
+      'corpus.chunkMaxTokens': corpus.chunkMaxTokens,
+      'corpus.chunkOverlapTokens': corpus.chunkOverlapTokens,
+    },
+  };
+}
+
+async function readRecord(file: string): Promise<BenchmarkRecord | undefined> {
+  let text: string;
+  try {
+    text = await readFile(file, 'utf-8');
+  } catch {
+    return undefined;
+  }
+  return JSON.parse(text) as BenchmarkRecord;
+}
+
+async function writeRecord(file: string, record: BenchmarkRecord): Promise<void> {
+  await mkdir(path.dirname(file), { recursive: true });
+  const temporary = `${file}.${process.pid}.tmp`;
+  await writeFile(temporary, JSON.stringify(record, null, JSON_INDENT));
+  await rename(temporary, file);
+}
+
+async function benchmarkCommand(values: Values): Promise<void> {
+  if (values.mode !== 'scored') {
+    throw new Error('the benchmark always runs in scored mode: the dev LLM cache would replay answers of another engine');
+  }
+  const pacing = { ...pacingOf(values), pauseMs: toInt(values['pause-ms'], 'pause-ms') ?? BENCHMARK_PAUSE_MS };
+  const out = outputRoot();
+  const setFile = resolveSeedSetPath();
+  const setText = await readFile(setFile, 'utf-8');
+  await loadSeedSet(setFile);
+  const runDirectory = path.join(out, 'runs', values.run);
+  const recordFile = path.join(runDirectory, BENCHMARK_FILE);
+  const existing = await readRecord(recordFile);
+  if (existing !== undefined && !values.resume) {
+    throw new Error(`benchmark run "${values.run}" already started: pass --resume to continue its answers, or choose another --run name`);
+  }
+  if (existing === undefined && values.resume) {
+    throw new Error(`there is no benchmark run "${values.run}" to resume (${recordFile})`);
+  }
+  const ledger = new UsageLedger(path.join(out, 'usage.json'), { dailyCap: toInt(values['daily-cap'], 'daily-cap') ?? BENCHMARK_DAILY_CAP });
+  const context = await createEvalContext({
+    corpusFile: values.corpus,
+    allowPublicSchema: values['allow-public-schema'],
+    chat: { ledger, mode: 'scored' },
+    log: progress,
+  });
+  try {
+    const items = await loadItems(context);
+    checkExpectedPages(items, context, false);
+    // the same hash as the Worked examples guard's (FileSeedSetSource), so one set has one identity across the harness
+    const questionSet = { name: questionSetName(setFile), hash: sha256(setText), items: items.length };
+    const versions = engineVersions(context);
+    if (versions.commit?.endsWith('-dirty') === true) {
+      progress(`warning: the work tree has uncommitted changes, so commit ${versions.commit} does not fully name the code that runs`);
     }
-    await writeSheet(sheetFile, mergeHumanColumns(fresh, previous));
-    await writeFile(
-      path.join(runDirectory, 'run.json'),
-      JSON.stringify(
-        {
-          run: values.run,
-          mode,
-          promptVersion: PROMPT_VERSION,
-          corpusVersion: context.corpusVersion,
-          model: context.config.get('services.llm.model'),
-          updatedAt: new Date().toISOString(),
-        },
-        null,
-        JSON_INDENT
-      )
-    );
-    console.log(formatSummary(summary, ledger.dailyCap));
-    console.log(
-      `\ngrading sheet: ${sheetFile}\nFill in the "verdict" column (correct / partial / incorrect), then: npm run eval -- score --run ${values.run}`
-    );
+
+    let record: BenchmarkRecord;
+    if (existing === undefined) {
+      const report = await runRetrievalEval(items, createRetrievalSearch(context.retriever, context.ingestionId), {
+        servedChunks: context.config.get('services.retrieval.topK'),
+        relevanceFloor: context.config.get('services.retrieval.relevanceFloor'),
+        variants: [{ name: 'baseline' }],
+        corpusVersion: context.corpusVersion,
+      });
+      const [primary] = report.variants;
+      if (primary === undefined) {
+        throw new Error('the retrieval eval returned no variant');
+      }
+      await saveRetrievalReport(out, report);
+      console.log(formatRetrievalReport(report));
+      record = createRecord({ run: values.run, questionSet, versions, retrieval: primary, now: new Date() });
+      await writeRecord(recordFile, record);
+    } else {
+      const problems = resumeProblems(existing, questionSet, versions);
+      if (problems.length > 0) {
+        throw new Error(
+          `benchmark run "${values.run}" was started with another question set or engine, so its answers would mix two engines:\n  ${problems.join('\n  ')}\nStart a new run (another --run name) instead`
+        );
+      }
+      record = existing;
+    }
+
+    const summary = await answerRun(context, items, ledger, out, {
+      run: values.run,
+      mode: 'scored',
+      format: 'csv',
+      judge: false,
+      resume: existing !== undefined,
+      pacing,
+    });
+    const answered = (await readAnswers(path.join(runDirectory, 'answers.jsonl'))).filter((entry) => entry.outcome !== 'error').length;
+    await writeRecord(recordFile, withAnswers(record, { answered, pending: summary.pending }, new Date()));
+    console.log(`\nbenchmark record: ${recordFile}`);
+    if (summary.pending > 0) {
+      console.log(`${summary.pending} item(s) not answered yet: continue another day with npm run eval -- benchmark --run ${values.run} --resume`);
+    }
   } finally {
     await context.close();
   }
@@ -316,7 +530,8 @@ async function scoreCommand(values: Values): Promise<void> {
   if (values.retrieval !== undefined) {
     assertOutsideGitRepos(path.resolve(values.retrieval), 'the retrieval report');
   }
-  const correctness = scoreSheet(await readSheet(sheetFile));
+  const rows = await readSheet(sheetFile);
+  const correctness = scoreSheet(rows);
 
   let retrieval: RetrievalReport | undefined;
   try {
@@ -336,6 +551,43 @@ async function scoreCommand(values: Values): Promise<void> {
     JSON.stringify({ retrieval: retrieval?.variants[0]?.overall, correctness }, null, JSON_INDENT)
   );
   console.log(report);
+
+  const recordFile = path.join(path.dirname(sheetFile), BENCHMARK_FILE);
+  const record = await readRecord(recordFile);
+  if (record !== undefined) {
+    await writeRecord(recordFile, withCorrectness(record, correctness, rows, new Date()));
+    console.log(`\nbenchmark record updated: ${recordFile} (npm run eval -- history)`);
+  }
+}
+
+async function historyCommand(values: Values): Promise<void> {
+  const runsDirectory = path.join(outputRoot(), 'runs');
+  let names: string[] = [];
+  try {
+    names = await readdir(runsDirectory);
+  } catch {
+    // no runs yet
+  }
+  const records: BenchmarkRecord[] = [];
+  for (const name of names.sort()) {
+    const record = await readRecord(path.join(runsDirectory, name, BENCHMARK_FILE));
+    if (record !== undefined) {
+      records.push(record);
+    }
+  }
+  const wanted = values['question-set'];
+  const trends = groupTrends(wanted === undefined ? records : records.filter((record) => record.questionSet.name === wanted));
+  if (!values.summary) {
+    console.log(formatHistory(trends));
+    return;
+  }
+  // the summary is of one trend: the one whose last run is the latest
+  const lastStart = (trend: (typeof trends)[number]): string => trend.runs[trend.runs.length - 1]?.startedAt ?? '';
+  const latest = [...trends].sort((a, b) => lastStart(b).localeCompare(lastStart(a)))[0];
+  if (latest === undefined) {
+    throw new Error('no benchmark runs to summarize');
+  }
+  console.log(formatTeamSummary(latest));
 }
 
 const CORPUS_FETCH_TIMEOUT_MS = 30_000;
@@ -438,6 +690,10 @@ async function main(argv: string[]): Promise<number> {
     await scoreCommand(values);
   } else if (command === 'injection') {
     await injectionCommand(values);
+  } else if (command === 'benchmark') {
+    await benchmarkCommand(values);
+  } else if (command === 'history') {
+    await historyCommand(values);
   } else {
     console.error(`unknown command "${command}"\n\n${USAGE}`);
     return EXIT_USAGE;
