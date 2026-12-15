@@ -118,6 +118,11 @@ interface AnswerEvalDeps {
 /** A non-English item also costs the rewrite request. */
 const NON_ENGLISH_CALLS = 2;
 
+/** A not_covered item is scored from its outcome: the judge has nothing to grade. */
+function judges(item: SeedItem, judge: Judge | undefined): judge is Judge {
+  return judge !== undefined && item.expected === 'answer';
+}
+
 function callsNeeded(item: SeedItem, options: AnswerEvalOptions, judging: boolean): number {
   const base = options.callsPerItem ?? (item.language.toLowerCase().startsWith('en') ? 1 : NON_ENGLISH_CALLS);
   return base + (judging ? 1 : 0);
@@ -194,7 +199,7 @@ async function runAnswerEval(deps: AnswerEvalDeps, options: AnswerEvalOptions): 
     const earlier = done.get(item.id);
     if (earlier !== undefined) {
       summary.alreadyDone++;
-      if (judge !== undefined && earlier.outcome === 'answered' && earlier.judge === undefined) {
+      if (judges(item, judge) && earlier.outcome === 'answered' && earlier.judge === undefined) {
         // answered before, but its judge request failed (or was never made): judge it now, within the cap
         await rejudge(earlier, item);
       }
@@ -204,7 +209,7 @@ async function runAnswerEval(deps: AnswerEvalDeps, options: AnswerEvalOptions): 
       summary.pending++;
       continue;
     }
-    const calls = callsNeeded(item, options, judge !== undefined);
+    const calls = callsNeeded(item, options, judges(item, judge));
     if (ledger.remaining() < calls) {
       summary.stoppedBy = 'daily_cap';
       summary.pending++;
@@ -244,7 +249,7 @@ async function runAnswerEval(deps: AnswerEvalDeps, options: AnswerEvalOptions): 
 
     // the failed attempts are real requests too
     let record: AnswerRecord = { ...produced, llmCalls: ledger.usedToday() - before };
-    if (judge !== undefined && record.outcome === 'answered') {
+    if (judges(item, judge) && record.outcome === 'answered') {
       const judged = await runJudge(record, item);
       record = { ...record, ...judged, llmCalls: ledger.usedToday() - before };
       if (capReached()) {
@@ -309,6 +314,7 @@ function buildSheetRows(records: readonly AnswerRecord[], order: readonly SeedIt
       {
         id: record.id,
         kind: record.kind,
+        expected: item.expected,
         language: record.language,
         question: record.question,
         answer: record.outcome === 'error' ? `(no answer: ${record.errorCode ?? 'error'})` : record.answer,

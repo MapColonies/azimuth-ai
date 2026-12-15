@@ -127,7 +127,43 @@ describe('seed set', () => {
   });
 
   it('should ignore unknown properties', () => {
-    expect(parseSeedSet(JSON.stringify({ ...VALID, note: 'x' }))).toEqual([VALID]);
+    expect(parseSeedSet(JSON.stringify({ ...VALID, note: 'x' }))).toEqual([{ ...VALID, expected: 'answer' }]);
+  });
+
+  describe('expected outcome', () => {
+    const NOT_COVERED = { ...VALID, expected: 'not_covered', expectedPages: [] };
+
+    it('should expect an answer by default', () => {
+      expect(parseSeedSet(JSON.stringify(VALID))[0]?.expected).toBe('answer');
+    });
+
+    it('should take a not_covered item with no expected pages, given empty or left out', () => {
+      // JSON.stringify leaves an undefined property out
+      const withoutPages = { ...NOT_COVERED, expectedPages: undefined };
+      const items = parseSeedSet([JSON.stringify(NOT_COVERED), JSON.stringify({ ...withoutPages, id: 'b' })].join('\n'));
+
+      expect(items.map((item) => [item.expected, item.expectedPages])).toEqual([
+        ['not_covered', []],
+        ['not_covered', []],
+      ]);
+    });
+
+    it.each([
+      [
+        'a not_covered item with expected pages',
+        { ...NOT_COVERED, expectedPages: ['/docs/x'] },
+        '"expectedPages" must be empty when "expected" is not_covered',
+      ],
+      [
+        'an answer item with no expected pages',
+        { ...VALID, expected: 'answer', expectedPages: [] },
+        '"expectedPages" must be a non-empty array of page paths',
+      ],
+      ['an answer item without expectedPages', { ...VALID, expectedPages: undefined }, '"expectedPages" must be a non-empty array of page paths'],
+      ['an unknown expected outcome', { ...VALID, expected: 'refused' }, '"expected" must be one of answer, not_covered'],
+    ])('should refuse %s', (_, line, problem) => {
+      expect(() => parseSeedSet(JSON.stringify(line))).toThrow(new SeedSetError(`the Seed set is invalid:\n  line 1: ${problem}`));
+    });
   });
 
   it('should reject an empty Seed set', () => {

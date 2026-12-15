@@ -58,6 +58,18 @@ interface HitStats {
   rate?: number;
 }
 
+/**
+ * Items the portal does not answer (`expected: not_covered`): they have no page to hit. Under the relevance floor the answer path says
+ * not_covered without an LLM call; over it, the LLM decides.
+ */
+interface NotCoveredStats {
+  items: number;
+  belowFloor: number;
+  /** `belowFloor / items`; undefined without a relevance floor or items. */
+  rate?: number;
+  results: { id: string; belowFloor: boolean }[];
+}
+
 interface VariantReport {
   name: string;
   pathWeights?: PathWeight[];
@@ -72,6 +84,7 @@ interface VariantReport {
   verdict: MarkVerdict;
   /** Items the answer path would refuse as not covered (similarity under `services.retrieval.relevanceFloor`), hit or not. */
   belowFloor: { items: string[]; hits: number };
+  notCovered: NotCoveredStats;
   /** Items that cannot be measured: non-English without an English form. */
   skipped: { id: string; reason: string }[];
   results: ItemRetrieval[];
@@ -104,6 +117,7 @@ async function evaluateVariant(
   relevanceFloor: number | undefined
 ): Promise<VariantReport> {
   const results: ItemRetrieval[] = [];
+  const notCovered: NotCoveredStats['results'] = [];
   const skipped: VariantReport['skipped'] = [];
 
   for (const item of items) {
@@ -113,6 +127,11 @@ async function evaluateVariant(
       continue;
     }
     const { chunks, bestSimilarity } = await search(text.query, variant.pathWeights, { workedExamples: variant.workedExamples });
+    const belowFloor = relevanceFloor !== undefined && bestSimilarity !== undefined && bestSimilarity < relevanceFloor;
+    if (item.expected === 'not_covered') {
+      notCovered.push({ id: item.id, belowFloor });
+      continue;
+    }
     const pages = distinctPages(chunks);
     const expected = new Set(item.expectedPages);
     const index = pages.findIndex((page) => expected.has(page));
@@ -125,7 +144,7 @@ async function evaluateVariant(
       ...(index !== NOT_FOUND ? { rank: index + 1 } : {}),
       servedHit: chunks.slice(0, servedChunks).some((chunk) => expected.has(chunk.path)),
       topPages: pages.slice(0, k),
-      belowFloor: relevanceFloor !== undefined && bestSimilarity !== undefined && bestSimilarity < relevanceFloor,
+      belowFloor,
     });
   }
 
@@ -148,6 +167,12 @@ async function evaluateVariant(
     belowFloor: {
       items: results.filter((result) => result.belowFloor).map((result) => result.id),
       hits: results.filter((result) => result.belowFloor && result.hit).length,
+    },
+    notCovered: {
+      items: notCovered.length,
+      belowFloor: notCovered.filter((result) => result.belowFloor).length,
+      rate: relevanceFloor === undefined ? undefined : rateOf(notCovered.filter((result) => result.belowFloor).length, notCovered.length),
+      results: notCovered,
     },
     skipped,
     results,
@@ -222,6 +247,15 @@ function formatRetrievalReport(report: RetrievalReport): string {
         `  under the relevance floor (${variant.belowFloor.items.length}, ${variant.belowFloor.hits} of them hits): the answer path says not_covered without an LLM call: ${variant.belowFloor.items.join(', ')}`
       );
     }
+    if (variant.notCovered.items > 0) {
+      lines.push(
+        `  not_covered items under the relevance floor (refused without an LLM call): ${String(variant.notCovered.belowFloor).padStart(COUNT_WIDTH)}/${String(variant.notCovered.items).padEnd(COUNT_WIDTH)} ${percent(variant.notCovered.rate)}`
+      );
+      const over = variant.notCovered.results.filter((result) => !result.belowFloor).map((result) => result.id);
+      if (over.length > 0) {
+        lines.push(`  not_covered items over the floor (the LLM decides): ${over.join(', ')}`);
+      }
+    }
     if (variant.skipped.length > 0) {
       lines.push(`  not measurable (${variant.skipped.length}): ${variant.skipped.map((entry) => entry.id).join(', ')}`);
     }
@@ -259,5 +293,6 @@ export type {
   VariantReport,
   ItemRetrieval,
   HitStats,
+  NotCoveredStats,
   RetrievalEvalOptions,
 };
