@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/naming-convention -- the keys are environment variable names */
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, it, expect } from 'vitest';
 
@@ -214,6 +214,16 @@ describe.skipIf(!HELM_AVAILABLE)('helm chart', () => {
     expect(renderFails([])).toContain('db.host is required (or set db.secret.hostKey to read it from the Secret)');
     expect(configMapData(fromSecret).DB_HOST).toBeUndefined();
     expect(deploymentOf(fromSecret)).toMatch(/name: DB_HOST\n\s+valueFrom:\n\s+secretKeyRef:\n\s+name: "azimuth-ai-db"\n\s+key: "host"/);
+  });
+
+  it('should render with every chart-testing values file, which the Helm lint check lints and installs the chart with', () => {
+    const ciDir = path.join(CHART, 'ci');
+    const files = readdirSync(ciDir).filter((file) => file.endsWith('-values.yaml'));
+
+    const withoutHost = files.filter((file) => (configMapData(render(['-f', path.join(ciDir, file)])).DB_HOST ?? '') === '');
+
+    expect(files).not.toHaveLength(0);
+    expect(withoutHost).toEqual([]);
   });
 
   it('should give the Route the chart labels and route.labels, so a router that selects by label can admit it', () => {
