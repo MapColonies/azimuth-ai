@@ -5,12 +5,12 @@ import { SERVICES } from '@common/constants';
 import { describeError } from '@common/safeError';
 import type { ConfigType } from '@common/config';
 import type { AppMetrics } from '@common/metrics';
-import { CorpusRepository } from '@src/corpus/corpusRepository';
+import { CorpusRepository, type ActiveIngestion } from '@src/corpus/corpusRepository';
 import { ConversationRepository, WIDGET_OWNER, type ConversationTurn } from '@src/conversations/conversationRepository';
 import { LlmUnavailableError, type ChatModel } from '@src/llm/chatModel';
 import { AnswerGuard } from '@src/limits/answerGuard';
 import { QaLogRepository, type QaLogOutcome } from '@src/qaLog/qaLogRepository';
-import { HybridRetriever } from '@src/retrieval/hybridRetriever';
+import { HybridRetriever, type RetrievalResult } from '@src/retrieval/hybridRetriever';
 import { groupIntoSources, toPublicSource, type Source, type SourceWithPassages } from '@src/retrieval/sources';
 import type { CheckResult } from '@src/requestCheck';
 import { AnswerTextFilter, type AnswerVerdict } from './answerTextFilter';
@@ -19,7 +19,15 @@ import { handoffMessage, notCoveredMessage, refusedMessage } from './fixedReplie
 import { isNonEnglish, replyLanguageOf } from './language';
 import type { InputSanitizer } from './inputSanitizer';
 import { createOutputGuardPolicy, OutputGuard, type OutputGuardCounts, type OutputGuardPolicy } from './outputGuard';
-import { explanationOf, formatRequestCheck, sourceIdOfRef, suggestedRequestOf, unsupportedLine, type SuggestedRequest } from './pastedRequest';
+import {
+  explanationOf,
+  formatRequestCheck,
+  sourceIdOfRef,
+  suggestedRequestOf,
+  unsupportedLine,
+  type SourceIdOf,
+  type SuggestedRequest,
+} from './pastedRequest';
 import { PastedRequestService, type PastedRequest } from './pastedRequestService';
 import { buildAnswerMessages, PROMPT_VERSION } from './prompt';
 import { QueryRewriter, REWRITE_PROMPT_VERSION } from './rewrite';
@@ -93,6 +101,34 @@ interface AnswerLog {
   };
 }
 
+/** One question on its way through the answer steps: what `finish` logs and stores. */
+interface Turn {
+  conversationId: string;
+  messageId: string;
+  question: string;
+  history: ConversationTurn[];
+  askedAt: Date;
+  startedAt: number;
+  log: AnswerLog;
+  /** the answer as shown to the user, for the grading log */
+  shown: string;
+  /** what the search used, when it was not the message itself */
+  rewrittenQuery?: string;
+}
+
+interface AnswerSources {
+  withPassages: SourceWithPassages[];
+  /** what the client is sent and the model may cite, numbered as in `withPassages` */
+  citable: Source[];
+  checkIdOf: SourceIdOf;
+}
+
+interface StreamedAnswer {
+  filter: AnswerTextFilter;
+  outputGuard: OutputGuard;
+  answerChars: number;
+}
+
 /**
  * Answers one question as a stream of contract events, independent of the transport:
  * limits → sanitize → conversation → (check of a pasted request) → (rewrite) → search → prompt → LLM stream → citations and outcome (answered, or a fixed message for a
@@ -144,7 +180,7 @@ class AnswerService {
     const { text: question, redactions, placeholderCredentials } = this.sanitizer.sanitize(request.message);
     const messageId = randomUUID();
 
-    let active = await this.corpus.getActive();
+    const active = await this.corpus.getActive();
     if (active === null) {
       throw new AnswerRequestError('not_ready', 'the documentation corpus is not ingested yet, try again in a minute');
     }
@@ -159,86 +195,106 @@ class AnswerService {
       request.newConversationId,
       request.owner ?? WIDGET_OWNER
     );
-    const log: AnswerLog = {
+    const turn: Turn = {
       conversationId,
       messageId,
-      questionChars: question.length,
-      redactedCredentials: redactions.reduce((total, { count }) => total + count, 0),
-      redactionKinds: Object.fromEntries(redactions.map(({ kind, count }) => [kind, count])),
-      placeholderCredentials: placeholderCredentials.length,
-      historyTurns: history.length,
-      rewrite: 'skipped',
-    };
-    // the answer as shown to the user, for the grading log
-    let shown = '';
-    // what the search used, when it was not the message itself
-    let rewrittenQuery: string | undefined;
-
-    const finish = async (outcome: QaLogOutcome, extra: Record<string, unknown> = {}, citations: Source[] = []): Promise<void> => {
-      const durationSeconds = (performance.now() - startedAt) / MS_PER_SECOND;
-      this.metrics.questions.inc({ outcome });
-      this.metrics.answerDuration.observe({ outcome }, durationSeconds);
-      this.logger.info({
-        msg: 'question handled',
-        outcome,
-        promptVersion: PROMPT_VERSION,
-        ...log,
-        ...extra,
-        durationMs: Math.round(durationSeconds * MS_PER_SECOND),
-      });
-      // before the terminal event, so a client that leaves right after it cannot lose the entry; a failing log never fails the answer
-      try {
-        await this.qaLog.insert({
-          conversationId,
-          messageId,
-          question,
-          answer: shown,
-          outcome,
-          citations,
-          corpusVersion: log.corpusVersion,
-          promptVersion: PROMPT_VERSION,
-          searchQuery: rewrittenQuery,
-          rewritePromptVersion: rewrittenQuery !== undefined ? REWRITE_PROMPT_VERSION : undefined,
-          model: log.model,
-          askedAt,
-          finishedAt: new Date(),
-        });
-      } catch (error) {
-        this.logger.error({ msg: 'qa log write failed', conversationId, messageId, err: describeError(error) });
-      }
-      // a finished turn becomes history; a failed or cut off one does not (the conversation was marked active when it began)
-      if (outcome !== 'error' && outcome !== 'aborted') {
-        try {
-          await this.conversations.appendTurn(conversationId, messageId, { question, answer: shown }, new Date());
-        } catch (error) {
-          this.logger.error({ msg: 'conversation write failed', conversationId, messageId, err: describeError(error) });
-        }
-      }
+      question,
+      history,
+      askedAt,
+      startedAt,
+      shown: '',
+      log: {
+        conversationId,
+        messageId,
+        questionChars: question.length,
+        redactedCredentials: redactions.reduce((total, { count }) => total + count, 0),
+        redactionKinds: Object.fromEntries(redactions.map(({ kind, count }) => [kind, count])),
+        placeholderCredentials: placeholderCredentials.length,
+        historyTurns: history.length,
+        rewrite: 'skipped',
+      },
     };
 
     // a pasted request is checked against the specs of the active Corpus, on the redacted message: the rewrite below only feeds the search
     const pasted = await this.pastedRequests.inspect(question, active);
     if (pasted?.result.status === 'unsupported' && pasted.result.unsupported !== undefined) {
       // XML bodies and fetch or axios code: declined by the server, without a search or an LLM call
+      turn.log.corpusVersion = active.corpusVersion;
+      turn.log.requestCheck = summarizeCheck(pasted, 0, undefined);
       const reply = unsupportedLine(pasted.result.unsupported, replyLanguageOf(question));
-      log.corpusVersion = active.corpusVersion;
-      log.requestCheck = summarizeCheck(pasted, 0, undefined);
-      shown = reply;
-      yield { event: 'sources', data: { conversationId, messageId, sources: [] } };
-      yield { event: 'text', data: { delta: reply } };
-      await finish('not_covered', { reason: `unsupported request (${pasted.result.unsupported.reason})` });
-      yield { event: 'done', data: { conversationId, messageId, citations: [], outcome: 'not_covered' } };
+      yield* this.replyNotCovered(turn, reply, `unsupported request (${pasted.result.unsupported.reason})`);
       return;
     }
 
-    // a follow-up or a Hebrew message is not searchable as it is: one LLM call makes it a self-contained English query
+    const rewrite = await this.rewriteQuery(turn, options.signal);
+    if (rewrite === undefined) {
+      return;
+    }
+    const retrieval = await this.search(turn, active, rewrite.searchQuery);
+
+    // a checked request is on topic by itself: the pages its findings point at count as relevant even when the search found little
+    // (a message that only mentions 401 or "Unauthorized" is not: it has to be relevant by its own search)
+    const forced = pasted?.forced ?? [];
+    const checkedByItself = pasted?.onTopic === true && forced.length > 0;
+    const relevant = retrieval.bestSimilarity >= this.config.get('services.retrieval.relevanceFloor');
+
+    // the LLM is down and the search on the raw message found nothing: a Hebrew message never scores against the English index, so this
+    // is the LLM trouble and not a gap in the docs (the answer call would fail the same way)
+    if (rewrite.llmUnavailable && !relevant && !checkedByItself) {
+      yield* this.replyLlmUnavailable(turn);
+      return;
+    }
+
+    // nothing relevant enough: answer not_covered without spending an LLM call
+    if (!relevant && !checkedByItself) {
+      turn.log.sources = 0;
+      yield* this.replyNotCovered(turn, notCoveredMessage(replyLanguageOf(question)), 'below relevance floor');
+      return;
+    }
+
+    const sources = this.answerSources(turn, pasted, retrieval, relevant);
+    yield { event: 'sources', data: { conversationId, messageId, sources: sources.citable } };
+
+    const streamed = yield* this.streamAnswer(turn, pasted, sources, options.signal);
+    if (streamed === undefined) {
+      return;
+    }
+    yield* this.completeAnswer(turn, pasted, sources, streamed);
+  }
+
+  /** A fixed not_covered reply, with no sources and no LLM call. */
+  private async *replyNotCovered(turn: Turn, reply: string, reason: string): AsyncGenerator<AnswerEvent> {
+    const { conversationId, messageId } = turn;
+    yield { event: 'sources', data: { conversationId, messageId, sources: [] } };
+    turn.shown = reply;
+    yield { event: 'text', data: { delta: reply } };
+    await this.finish(turn, 'not_covered', { reason });
+    yield { event: 'done', data: { conversationId, messageId, citations: [], outcome: 'not_covered' } };
+  }
+
+  private async *replyLlmUnavailable(turn: Turn): AsyncGenerator<AnswerEvent> {
+    const { conversationId, messageId } = turn;
+    turn.log.sources = 0;
+    const code = 'llm_unavailable';
+    this.logger.error({ msg: 'answering failed', conversationId, messageId, code, reason: 'the rewrite failed and nothing relevant was found' });
+    yield { event: 'sources', data: { conversationId, messageId, sources: [] } };
+    await this.finish(turn, 'error', { code });
+    yield { event: 'error', data: { code, message: 'the language model is unavailable, try again later' } };
+  }
+
+  /**
+   * The query to search. A follow-up or a Hebrew message is not searchable as it is: one LLM call makes it a self-contained English
+   * query. `llmUnavailable` is set when the rewrite failed because the LLM is down: the search then runs on the raw message, which says
+   * nothing about relevance. Returns undefined when the client left during the rewrite; the turn is then finished as aborted.
+   */
+  private async rewriteQuery(turn: Turn, signal: AbortSignal | undefined): Promise<{ searchQuery: string; llmUnavailable: boolean } | undefined> {
+    const { question, history, log } = turn;
     let searchQuery = question;
-    // set when the rewrite failed because the LLM is down: the search then ran on the raw message, which says nothing about relevance
-    let rewriteLlmUnavailable = false;
+    let llmUnavailable = false;
     if (history.length > 0 || isNonEnglish(question)) {
       const rewriteStartedAt = performance.now();
       try {
-        const rewrite = await this.rewriter.rewrite(question, history, options.signal);
+        const rewrite = await this.rewriter.rewrite(question, history, signal);
         log.rewriteMs = Math.round(performance.now() - rewriteStartedAt);
         this.recordUsage(log, 'rewrite', rewrite);
         // the model sees redacted text only, but it is the one text that did not come from the sanitizer: pass it through again
@@ -251,94 +307,93 @@ class AnswerService {
           searchQuery = fallbackQuery(question, history);
         }
       } catch (error) {
-        if (options.signal?.aborted === true) {
-          await finish('aborted', { reason: 'client disconnected during the rewrite' });
-          return;
+        if (signal?.aborted === true) {
+          await this.finish(turn, 'aborted', { reason: 'client disconnected during the rewrite' });
+          return undefined;
         }
         // the search can still go on with the message, and a failing answer call reports the LLM trouble itself
-        this.logger.warn({ msg: 'query rewrite failed, searching the message', conversationId, messageId, err: describeError(error) });
+        this.logger.warn({
+          msg: 'query rewrite failed, searching the message',
+          conversationId: turn.conversationId,
+          messageId: turn.messageId,
+          err: describeError(error),
+        });
         log.rewrite = 'failed';
-        rewriteLlmUnavailable = error instanceof LlmUnavailableError;
+        llmUnavailable = error instanceof LlmUnavailableError;
         searchQuery = fallbackQuery(question, history);
       }
-      if (options.signal?.aborted === true) {
-        await finish('aborted', { reason: 'client disconnected during the rewrite' });
-        return;
+      if (signal?.aborted === true) {
+        await this.finish(turn, 'aborted', { reason: 'client disconnected during the rewrite' });
+        return undefined;
       }
-      rewrittenQuery = searchQuery;
+      turn.rewrittenQuery = searchQuery;
     }
     log.searchQueryChars = searchQuery.length;
+    return { searchQuery, llmUnavailable };
+  }
 
+  private async search(turn: Turn, active: ActiveIngestion, searchQuery: string): Promise<RetrievalResult> {
     const retrievalStartedAt = performance.now();
-    let retrieval = await this.retriever.retrieve(active.id, searchQuery);
+    let searched = active;
+    let retrieval = await this.retriever.retrieve(searched.id, searchQuery);
     if (retrieval.chunks.length === 0) {
       // a new corpus version may have been activated, and the old one deleted, since getActive: search the new one
       const current = await this.corpus.getActive();
-      if (current !== null && current.id !== active.id && this.retriever.matchesEmbedding(current)) {
-        active = current;
-        retrieval = await this.retriever.retrieve(active.id, searchQuery);
+      if (current !== null && current.id !== searched.id && this.retriever.matchesEmbedding(current)) {
+        searched = current;
+        retrieval = await this.retriever.retrieve(searched.id, searchQuery);
       }
     }
-    log.corpusVersion = active.corpusVersion;
-    log.retrievalMs = Math.round(performance.now() - retrievalStartedAt);
-    log.bestSimilarity = Number(retrieval.bestSimilarity.toFixed(SIMILARITY_LOG_DECIMALS));
+    turn.log.corpusVersion = searched.corpusVersion;
+    turn.log.retrievalMs = Math.round(performance.now() - retrievalStartedAt);
+    turn.log.bestSimilarity = Number(retrieval.bestSimilarity.toFixed(SIMILARITY_LOG_DECIMALS));
+    return retrieval;
+  }
 
-    // a checked request is on topic by itself: the pages its findings point at count as relevant even when the search found little
-    // (a message that only mentions 401 or "Unauthorized" is not: it has to be relevant by its own search)
+  private answerSources(turn: Turn, pasted: PastedRequest | undefined, retrieval: RetrievalResult, relevant: boolean): AnswerSources {
     const forced = pasted?.forced ?? [];
-    const checkedByItself = pasted?.onTopic === true && forced.length > 0;
-    const relevant = retrieval.bestSimilarity >= this.config.get('services.retrieval.relevanceFloor');
-
-    // the LLM is down and the search on the raw message found nothing: a Hebrew message never scores against the English index, so this
-    // is the LLM trouble and not a gap in the docs (the answer call would fail the same way)
-    if (rewriteLlmUnavailable && !relevant && !checkedByItself) {
-      log.sources = 0;
-      const code = 'llm_unavailable';
-      this.logger.error({ msg: 'answering failed', conversationId, messageId, code, reason: 'the rewrite failed and nothing relevant was found' });
-      yield { event: 'sources', data: { conversationId, messageId, sources: [] } };
-      await finish('error', { code });
-      yield { event: 'error', data: { code, message: 'the language model is unavailable, try again later' } };
-      return;
-    }
-
-    // nothing relevant enough: answer not_covered without spending an LLM call
-    if (!relevant && !checkedByItself) {
-      log.sources = 0;
-      yield { event: 'sources', data: { conversationId, messageId, sources: [] } };
-      const reply = notCoveredMessage(replyLanguageOf(question));
-      shown = reply;
-      yield { event: 'text', data: { delta: reply } };
-      await finish('not_covered', { reason: 'below relevance floor' });
-      yield { event: 'done', data: { conversationId, messageId, citations: [], outcome: 'not_covered' } };
-      return;
-    }
-
     // the pages of a pasted request's findings come first (they are what the answer explains), then the search results
-    const sourcesWithPassages: SourceWithPassages[] =
+    const withPassages: SourceWithPassages[] =
       forced.length === 0
         ? retrieval.sources
         : groupIntoSources(
             uniqueChunks([...forced, ...(relevant ? retrieval.chunks.map(({ chunk }) => chunk) : [])]),
             this.config.get('services.portal.url')
           );
-    const sources = sourcesWithPassages.map(toPublicSource);
-    log.sources = sources.length;
-    const checkIdOf = (ref: Parameters<typeof sourceIdOfRef>[0]): number | undefined => sourceIdOfRef(ref, sourcesWithPassages);
+    const citable = withPassages.map(toPublicSource);
+    turn.log.sources = citable.length;
     if (pasted !== undefined) {
-      log.requestCheck = summarizeCheck(pasted, forced.length, suggestedRequestOf(pasted.result)?.suggested);
+      turn.log.requestCheck = summarizeCheck(pasted, forced.length, suggestedRequestOf(pasted.result)?.suggested);
     }
-    yield { event: 'sources', data: { conversationId, messageId, sources } };
+    return { withPassages, citable, checkIdOf: (ref) => sourceIdOfRef(ref, withPassages) };
+  }
 
-    const filter = new AnswerTextFilter(new Set(sources.map((source) => source.id)));
+  /**
+   * Streams the LLM answer through the citation filter and the output guard. Returns undefined when the turn already ended (the client
+   * left, or the LLM call failed and an error event was sent).
+   */
+  private async *streamAnswer(
+    turn: Turn,
+    pasted: PastedRequest | undefined,
+    sources: AnswerSources,
+    signal: AbortSignal | undefined
+  ): AsyncGenerator<AnswerEvent, StreamedAnswer | undefined> {
+    const { question, history, log } = turn;
+    const filter = new AnswerTextFilter(new Set(sources.citable.map((source) => source.id)));
     // chained after the filter, so the stream, the grading log, the history and A2A all get the guarded text
-    const outputGuard = new OutputGuard(this.outputPolicy, { question, sources: sourcesWithPassages });
+    const outputGuard = new OutputGuard(this.outputPolicy, { question, sources: sources.withPassages });
     log.outputGuard = outputGuard.counts;
     const llmStartedAt = performance.now();
     let answerChars = 0;
     try {
       for await (const event of this.chatModel.stream(
-        buildAnswerMessages(question, sourcesWithPassages, history, pasted !== undefined ? formatRequestCheck(pasted.result, checkIdOf) : undefined),
-        { signal: options.signal }
+        buildAnswerMessages(
+          question,
+          sources.withPassages,
+          history,
+          pasted !== undefined ? formatRequestCheck(pasted.result, sources.checkIdOf) : undefined
+        ),
+        { signal }
       )) {
         if (event.type === 'start') {
           log.model = event.model;
@@ -350,39 +405,50 @@ class AnswerService {
           const delta = outputGuard.push(filter.push(event.text));
           answerChars += delta.length;
           if (delta !== '') {
-            shown += delta;
+            turn.shown += delta;
             yield { event: 'text', data: { delta } };
           }
         }
       }
     } catch (error) {
-      if (options.signal?.aborted === true) {
-        await finish('aborted', { reason: 'client disconnected', answerChars });
-        return;
+      if (signal?.aborted === true) {
+        await this.finish(turn, 'aborted', { reason: 'client disconnected', answerChars });
+        return undefined;
       }
       const code = error instanceof LlmUnavailableError ? 'llm_unavailable' : 'internal';
       // the error is described without its message: an LLM provider's error can quote the prompt
-      this.logger.error({ msg: 'answering failed', conversationId, messageId, code, err: describeError(error) });
-      await finish('error', { code });
+      this.logger.error({ msg: 'answering failed', conversationId: turn.conversationId, messageId: turn.messageId, code, err: describeError(error) });
+      await this.finish(turn, 'error', { code });
       yield {
         event: 'error',
         data: { code, message: code === 'llm_unavailable' ? 'the language model is unavailable, try again later' : 'internal error' },
       };
-      return;
+      return undefined;
     }
     // a chat model that ends quietly on abort: the answer is cut off, never report it as answered
-    if (options.signal?.aborted === true) {
-      await finish('aborted', { reason: 'client disconnected', answerChars });
-      return;
+    if (signal?.aborted === true) {
+      await this.finish(turn, 'aborted', { reason: 'client disconnected', answerChars });
+      return undefined;
     }
 
     const rest = outputGuard.end(filter.end());
     answerChars += rest.length;
     // text held back by the guard was part of what the user reads, also before a sentinel that came after it
     if (rest !== '') {
-      shown += rest;
+      turn.shown += rest;
       yield { event: 'text', data: { delta: rest } };
     }
+    return { filter, outputGuard, answerChars };
+  }
+
+  /** After the stream: the fixed reply of a sentinel, or the server's explanation of a checked request, the suggestion and citations. */
+  private async *completeAnswer(
+    turn: Turn,
+    pasted: PastedRequest | undefined,
+    sources: AnswerSources,
+    { filter, outputGuard, answerChars }: StreamedAnswer
+  ): AsyncGenerator<AnswerEvent> {
+    const { conversationId, messageId, question, log } = turn;
     const verdict = outputGuard.verdict ?? filter.verdict;
     // problems the check found are explained even when the model gave no answer (a sentinel, or nothing): a hand-off and an answer
     // stopped by the guard still win
@@ -393,19 +459,19 @@ class AnswerService {
       // after a short lead-in (nothing cited) follows what the user already read, and the logged answer is what the user saw
       const outcome = verdict;
       const reply = this.fixedReply(outcome, question);
-      const delta = shown.trim() === '' ? reply : `\n\n${reply}`;
-      shown = shown.trim() === '' ? reply : shown + delta;
+      const delta = turn.shown.trim() === '' ? reply : `\n\n${reply}`;
+      turn.shown = turn.shown.trim() === '' ? reply : turn.shown + delta;
       yield { event: 'text', data: { delta } };
-      await finish(outcome, { reason: `model said ${outcome}` });
+      await this.finish(turn, outcome, { reason: `model said ${outcome}` });
       yield { event: 'done', data: { conversationId, messageId, citations: [], outcome } };
       return;
     }
-    const byId = new Map(sources.map((source) => [source.id, source]));
+    const byId = new Map(sources.citable.map((source) => [source.id, source]));
     let citedIds = verdict === undefined ? filter.citedIds : [];
-    if (pasted !== undefined && explainByServer && (verdict !== undefined || shown.trim() === '')) {
-      const explanation = explanationOf(pasted.result, checkIdOf, replyLanguageOf(question));
-      const delta = shown.trim() === '' ? explanation : `\n\n${explanation}`;
-      shown += delta;
+    if (pasted !== undefined && explainByServer && (verdict !== undefined || turn.shown.trim() === '')) {
+      const explanation = explanationOf(pasted.result, sources.checkIdOf, replyLanguageOf(question));
+      const delta = turn.shown.trim() === '' ? explanation : `\n\n${explanation}`;
+      turn.shown += delta;
       citedIds = [...new Set([...citedIds, ...[...explanation.matchAll(/\[(\d+)\]/g)].map((match) => Number(match[1]))])];
       yield { event: 'text', data: { delta } };
     }
@@ -413,15 +479,15 @@ class AnswerService {
     // the Suggested request is owned by the server: the model was told not to write one, and the one shown passed the request check
     const suggestion = pasted !== undefined ? this.allowedSuggestion(pasted.result) : undefined;
     if (suggestion !== undefined) {
-      const delta = `${shown.trim() === '' ? '' : '\n\n'}${suggestion.markdown}`;
-      shown += delta;
+      const delta = `${turn.shown.trim() === '' ? '' : '\n\n'}${suggestion.markdown}`;
+      turn.shown += delta;
       yield { event: 'text', data: { delta } };
     }
 
     const citations = citedIds.map((id) => byId.get(id)).filter((source): source is Source => source !== undefined);
     log.answerChars = answerChars;
     log.citations = citations.length;
-    await finish('answered', {}, citations);
+    await this.finish(turn, 'answered', {}, citations);
     yield {
       event: 'done',
       data: {
@@ -432,6 +498,50 @@ class AnswerService {
         ...(suggestion !== undefined ? { suggestedRequest: suggestion.suggested } : {}),
       },
     };
+  }
+
+  /** Metrics, the `question handled` log line, the grading log entry and the conversation history of a turn that ended. */
+  private async finish(turn: Turn, outcome: QaLogOutcome, extra: Record<string, unknown> = {}, citations: Source[] = []): Promise<void> {
+    const { conversationId, messageId, question, log } = turn;
+    const durationSeconds = (performance.now() - turn.startedAt) / MS_PER_SECOND;
+    this.metrics.questions.inc({ outcome });
+    this.metrics.answerDuration.observe({ outcome }, durationSeconds);
+    this.logger.info({
+      msg: 'question handled',
+      outcome,
+      promptVersion: PROMPT_VERSION,
+      ...log,
+      ...extra,
+      durationMs: Math.round(durationSeconds * MS_PER_SECOND),
+    });
+    // before the terminal event, so a client that leaves right after it cannot lose the entry; a failing log never fails the answer
+    try {
+      await this.qaLog.insert({
+        conversationId,
+        messageId,
+        question,
+        answer: turn.shown,
+        outcome,
+        citations,
+        corpusVersion: log.corpusVersion,
+        promptVersion: PROMPT_VERSION,
+        searchQuery: turn.rewrittenQuery,
+        rewritePromptVersion: turn.rewrittenQuery !== undefined ? REWRITE_PROMPT_VERSION : undefined,
+        model: log.model,
+        askedAt: turn.askedAt,
+        finishedAt: new Date(),
+      });
+    } catch (error) {
+      this.logger.error({ msg: 'qa log write failed', conversationId, messageId, err: describeError(error) });
+    }
+    // a finished turn becomes history; a failed or cut off one does not (the conversation was marked active when it began)
+    if (outcome !== 'error' && outcome !== 'aborted') {
+      try {
+        await this.conversations.appendTurn(conversationId, messageId, { question, answer: turn.shown }, new Date());
+      } catch (error) {
+        this.logger.error({ msg: 'conversation write failed', conversationId, messageId, err: describeError(error) });
+      }
+    }
   }
 
   /**
