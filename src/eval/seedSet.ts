@@ -82,7 +82,7 @@ function baseUrlPathOf(portalUrl: string | undefined): string {
 
 /**
  * A page path as the Corpus writes it: leading slash, no trailing slash, no origin, query, fragment or portal baseUrl. An expected
- * page copied from the browser (`https://host/developer-portal/docs/x/`) and the Corpus path (`/docs/x`) come out the same.
+ * page copied from the browser with its origin (`host/developer-portal/docs/x/`) and the Corpus path (`/docs/x`) come out the same.
  * @param portalUrl the configured portal URL, whose path (the baseUrl) is stripped from the front
  */
 function normalizePagePath(input: string, portalUrl?: string): string {

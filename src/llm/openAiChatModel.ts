@@ -3,7 +3,7 @@ import { OpenAI, APIConnectionError, APIError } from 'openai';
 import { LlmUnavailableError, type ChatMessage, type ChatModel, type ChatModelEvent, type ChatStreamOptions } from './chatModel';
 
 interface OpenAiChatModelOptions {
-  /** e.g. `https://openrouter.ai/api/v1` or the fake LLM `http://localhost:8090/v1`. */
+  /** The provider's OpenAI compatible API base, such as `openrouter.ai/api/v1`, or the fake LLM's `localhost:8090/v1`. */
   baseUrl?: string;
   apiKey?: string;
   model?: string;

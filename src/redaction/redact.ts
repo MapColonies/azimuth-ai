@@ -169,7 +169,7 @@ const decide = (collector: Collector, kind: RedactionKind, value: string, contex
 
 const SCHEME_SEPARATOR = '://';
 
-/** a host named like a key and followed by its port (`http://api-token:8080/health`) is a URL, not a pair */
+/** a host named like a key, after a scheme and followed by its port (`api-token:8080/health`), is a URL, not a pair */
 const isHostPort = (match: RegExpExecArray, input: string, { pre, post, sep, value }: Record<'pre' | 'post' | 'sep' | 'value', string>): boolean =>
   sep === ':' &&
   pre === '' &&

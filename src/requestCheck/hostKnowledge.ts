@@ -36,7 +36,7 @@ interface HostKnowledge {
 
 /** `<NAME_URL>/path` or `[NAME_URL]/path` as the docs write the host of a service. */
 const DOCS_HOST = /([<[])([A-Za-z0-9][A-Za-z0-9_-]*(?:URL|HOST)[A-Za-z0-9_-]*)[>\]](\/[^\s'"`?<>)\]]*)?/g;
-/** A deployed service URL: `https://host/api/raster/v1/wfs`. */
+/** A deployed service URL: an http(s) host, then a path such as `/api/raster/v1/wfs`. */
 const DEPLOYED_URL = /(https?):\/\/([\w.-]+)(?::\d+)?(\/api\/[\w-]+\/v\d+)\/([\w.-]+)/g;
 const DEPLOYMENT_PREFIX = /^\/api\/[\w-]+\/v\d+(?=\/|$)/i;
 
