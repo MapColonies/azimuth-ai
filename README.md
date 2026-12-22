@@ -35,7 +35,7 @@ docker compose down           # stops Postgres and keeps the data; `down -v` del
 
 ### The compose database
 
-`docker-compose.yml` runs `pgvector/pgvector:pg15`. Its init script (`docker/postgres-init/01-azimuth.sh`) mirrors the dev cluster layout: a non-superuser role `azimuth` (password `azimuth`) that owns three databases:
+`docker-compose.yml` runs `pgvector/pgvector:0.8.6-pg15`, pinned by digest. Its init script (`docker/postgres-init/01-azimuth.sh`) mirrors the dev cluster layout: a non-superuser role `azimuth` (password `azimuth`) that owns three databases:
 
 | Database | Vector extension | Used by |
 |---|---|---|

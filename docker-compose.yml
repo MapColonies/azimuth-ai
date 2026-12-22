@@ -1,7 +1,8 @@
 # Local Postgres with pgvector, laid out like the dev cluster: a non-superuser role that owns its database and cannot CREATE EXTENSION.
 services:
   postgres:
-    image: pgvector/pgvector:pg15
+    # pinned by digest so every run gets the same pgvector release and Postgres minor
+    image: pgvector/pgvector:0.8.6-pg15@sha256:a947c45cdc5906a1bc951f20a8709e321256343ee0f251e4ae00b5e7def4e6da
     container_name: azimuth-ai-postgres
     restart: unless-stopped
     ports:
