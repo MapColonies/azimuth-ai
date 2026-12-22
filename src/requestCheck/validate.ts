@@ -26,8 +26,6 @@ function isAuthName(spec: IndexedSpec, name: string): boolean {
   return ALWAYS_AUTH.has(lower) || spec.authNames.has(lower);
 }
 
-/* ---------- wording ---------- */
-
 const TRUNCATE_AFTER = 40;
 const TRUNCATED_LENGTH = 37;
 const MAX_TYPO_DEPTH = 6;
@@ -109,8 +107,6 @@ function subject(location: ProblemLocation, name: string): string {
 function operationLabel(operation: IndexedOperation): string {
   return `${operation.method} ${operation.template}`;
 }
-
-/* ---------- ajv errors -> problems ---------- */
 
 const RANGE_KEYWORDS = new Set([
   'minimum',
@@ -299,8 +295,6 @@ function placeholderPointers(value: unknown, pointer = '', found: string[] = [])
   return found;
 }
 
-/* ---------- values (path, query, header) ---------- */
-
 function coerceScalar(types: Set<string>, raw: string): unknown {
   if ((types.has('number') || types.has('integer')) && !types.has('string') && NUMBER_TEXT.test(raw.trim())) {
     return Number(raw);
@@ -384,8 +378,6 @@ function withEnumHint(problem: Problem, raw: string): Problem {
   return close !== undefined ? { ...problem, didYouMean: close } : problem;
 }
 
-/* ---------- body ---------- */
-
 function bodyProblems(spec: IndexedSpec, operation: IndexedOperation, instance: unknown): Problem[] {
   const schema = operation.body?.schema;
   if (schema === undefined) {
@@ -452,8 +444,6 @@ function typoProblems(spec: IndexedSpec, operation: IndexedOperation, schema: un
   return problems;
 }
 
-/* ---------- operation selection ---------- */
-
 function chooseOperation(
   entry: PathEntry,
   request: ParsedRequest,
@@ -515,8 +505,6 @@ function chooseOperation(
   };
   return { operation, wrongMethod, assumed: false, notes };
 }
-
-/* ---------- public ---------- */
 
 /**
  * Validates a request against the one operation the match identified.

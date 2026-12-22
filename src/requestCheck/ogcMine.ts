@@ -57,8 +57,6 @@ function* blocksOf(corpus: CorpusLike): Generator<TextBlock | CodeBlock> {
   }
 }
 
-/* ---------- markdown tables ---------- */
-
 interface MarkdownTable {
   header: string[];
   rows: string[][];
@@ -97,8 +95,6 @@ function parseTables(text: string): MarkdownTable[] {
   flush();
   return tables;
 }
-
-/* ---------- reading the descriptions of a parameter table ---------- */
 
 function unquote(token: string): string {
   return token.replace(/^[\s"'`]+|[\s"'`.]+$/g, '');
@@ -158,8 +154,6 @@ function paramFromRow(header: string[], row: string[]): OgcParam | undefined {
     source: 'table',
   };
 }
-
-/* ---------- key-value examples ---------- */
 
 const HOST_PATTERN = String.raw`https?:\/\/[^\/\s'"\x60<>?)\]]+|<[^<>\s]+>|\[[^\]\s]+\]`;
 const KVP_URL = new RegExp(String.raw`(${HOST_PATTERN})?(\/[^\s'"\x60<>?)\]]*)\?([^\s'"\x60)\]]*)`, 'g');
@@ -231,8 +225,6 @@ function extractKvpExamples(corpus: CorpusLike): RawExample[] {
   }
   return examples;
 }
-
-/* ---------- one service ---------- */
 
 function isPlaceholder(value: string): boolean {
   return /^[<[{][^<>[\]{}\s]+[>\]}]$/.test(value);

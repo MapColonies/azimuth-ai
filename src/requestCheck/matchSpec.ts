@@ -90,8 +90,6 @@ function bestOf(matches: EntryMatch[]): EntryMatch | undefined {
   return [...matches].sort((a, b) => b.literals - a.literals || a.prefix - b.prefix)[0];
 }
 
-/* ---------- near misses ---------- */
-
 interface NearMatch {
   spec: IndexedSpec;
   entry: PathEntry;
@@ -169,8 +167,6 @@ function findNearMatch(index: SpecIndex, requestSegments: string[]): NearMatch |
   }
   return closest[0];
 }
-
-/* ---------- public ---------- */
 
 /**
  * Finds the one spec that documents the request path.

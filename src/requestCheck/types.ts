@@ -125,8 +125,6 @@ export interface Problem {
   source?: SourceRef;
 }
 
-/* ---------- spec input ---------- */
-
 /** One OpenAPI document as it appears in the Corpus (`openapi[]`). */
 export interface SpecInput {
   /** Stable id from the Corpus, e.g. `elevation-openapi`. */
@@ -150,8 +148,6 @@ export interface CorpusLike {
   }[];
 }
 
-/* ---------- matching ---------- */
-
 export type MatchResult =
   /** The path (or, for a bare body, the body signature) identifies exactly one spec. */
   | {
@@ -172,8 +168,6 @@ export type MatchResult =
   | { status: 'ambiguous'; specIds: string[] }
   | { status: 'none'; reason: 'no_path' | 'no_matching_path' | 'body_not_recognised' | 'host_of_another_service' };
 
-/* ---------- suggestion ---------- */
-
 export interface Suggestion {
   /** Same shape as the API Consumer's request. A raw URL with a body is suggested as curl, since a URL cannot carry a body. */
   shape: RequestShape;
@@ -193,8 +187,6 @@ export type NoSuggestionReason = 'no_problems' | 'not_checked' | 'cannot_repair'
 
 export type SuggestionOutcome =
   { suggestion: Suggestion; reason?: undefined } | { suggestion?: undefined; reason: NoSuggestionReason; explanation: string };
-
-/* ---------- orchestration ---------- */
 
 export type CheckStatus =
   /** Checked against exactly one spec. `problems` may be empty (the request is valid). */

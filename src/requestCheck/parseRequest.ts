@@ -13,8 +13,6 @@ const MAX_CURL_CANDIDATES = 8;
 /** Links to the docs themselves are not requests. */
 const IGNORED_HOSTS = [/(^|\.)github\.(io|com)(:\d+)?$/i, /(^|\.)atlassian\.net$/i];
 
-/* ---------- unsupported inputs ---------- */
-
 type UnsupportedReason = UnsupportedRequest['reason'];
 
 const ONLY_SUPPORTED = 'Only raw URLs, curl commands and JSON bodies can be checked.';
@@ -186,8 +184,6 @@ function isCodeContext(input: string, index: number): boolean {
   return /\b(?:const|let|var)\b|[=(]\s*['"`]?$/.test(before);
 }
 
-/* ---------- URLs ---------- */
-
 interface UrlParts {
   host?: string;
   path: string;
@@ -234,8 +230,6 @@ function looksLikeUrl(token: string): boolean {
 function isIgnoredHost(host: string | undefined): boolean {
   return host !== undefined && IGNORED_HOSTS.some((pattern) => pattern.test(host));
 }
-
-/* ---------- curl ---------- */
 
 const SHORT_OPTIONS_WITH_ARGUMENT = new Set('XHduoAebcmwFTxEKryYzCDPQtU'.split(''));
 const LONG_OPTIONS_WITH_ARGUMENT = new Set([
@@ -472,8 +466,6 @@ function findCurlStarts(input: string): number[] {
   return starts;
 }
 
-/* ---------- raw URLs and bare JSON ---------- */
-
 interface UrlCandidate {
   start: number;
   end: number;
@@ -606,8 +598,6 @@ function parseBareRequest(input: string): BareRequest | undefined {
   }
   return undefined;
 }
-
-/* ---------- entry point ---------- */
 
 /** A curl command with no `-d` may be followed (or preceded) by the XML body it is sent with. */
 function declineXmlAfterCurl(input: string, start: number, request: ParsedRequest): ParsedRequest | UnsupportedRequest {

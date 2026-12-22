@@ -38,8 +38,6 @@ function acceptedCredentials(doc: Record<string, unknown>): AcceptedCredential[]
   return accepted;
 }
 
-/* ---------- the page to cite ---------- */
-
 /** The authentication page of the Corpus: the one that explains `token` and `x-api-key`; the section about supplying the token is the anchor. */
 function findAuthenticationSource(corpus: CorpusLike | undefined, override?: string): SourceRef {
   const pages = corpus?.pages ?? [];
@@ -55,8 +53,6 @@ function findAuthenticationSource(corpus: CorpusLike | undefined, override?: str
     role: 'authentication',
   };
 }
-
-/* ---------- 401 / 403 in the message ---------- */
 
 interface Mention {
   status?: number;
@@ -129,8 +125,6 @@ function findMentions(text: string): Mention[] {
   }
   return mentions;
 }
-
-/* ---------- placeholders in the place of a token ---------- */
 
 const REDACTED = /<REDACTED>/i;
 /** `{{ apiKey }}`, `{{ secrets.API_KEY }}`: a template variable the reader fills in. */
@@ -209,8 +203,6 @@ function isPlaceholderCredential(value: string, known: string[] = []): boolean {
     (!/\d/.test(bare) && PLACEHOLDER_WORDS.test(words) && /token|key|secret|jwt|credential|password/i.test(words))
   );
 }
-
-/* ---------- the request ---------- */
 
 interface CredentialEntry {
   name: string;

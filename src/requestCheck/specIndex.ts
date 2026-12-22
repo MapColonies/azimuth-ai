@@ -61,8 +61,6 @@ interface SpecIndex {
   specs: IndexedSpec[];
 }
 
-/* ---------- OpenAPI -> JSON Schema ---------- */
-
 const SKIPPED_KEYS = new Set(['example', 'examples', 'default', 'enum', 'const']);
 
 /**
@@ -113,8 +111,6 @@ function createAjv(): Ajv {
   addFormats(ajv);
   return ajv;
 }
-
-/* ---------- indexing ---------- */
 
 function resolveParameter(doc: Json, raw: unknown): ResolvedParameter | undefined {
   const parameter = asObject(deref(doc, raw));

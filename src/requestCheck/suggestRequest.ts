@@ -19,8 +19,6 @@ interface SuggestOptions {
 
 type CheckableMatch = Extract<MatchResult, { status: 'matched' | 'near_match' }>;
 
-/* ---------- rendering ---------- */
-
 /** Bodies up to this long are written on one line, longer ones are indented. */
 const INLINE_BODY_MAX_LENGTH = 100;
 const BODY_INDENT = 4;
@@ -59,8 +57,6 @@ function renderCurl(host: string, model: Rendered): string {
   }
   return lines.join(' \\\n');
 }
-
-/* ---------- repairs ---------- */
 
 function parsePointer(pointer: string): string[] {
   return pointer
@@ -493,8 +489,6 @@ function fixPath(validation: ValidationResult, request: ParsedRequest, match: Ch
   }
   return `${base}${filled}`;
 }
-
-/* ---------- public ---------- */
 
 function explain(problems: Problem[]): string {
   return problems.map((problem) => problem.message).join(' ');
