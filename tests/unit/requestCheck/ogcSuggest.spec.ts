@@ -255,6 +255,8 @@ describe('Suggested request: host, values and service mismatch', () => {
 });
 
 describe('every suggestion', () => {
+  // each sweep checks every documented example with several hosts and credentials: under a second alone, past 5 s on a busy machine
+  const SWEEP_TIMEOUT_MS = 60_000;
   const SECRETS = ['SuperSecretToken123', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl'];
   const HOSTS = [
     'https://geo.internal.corp:8443',
@@ -296,7 +298,7 @@ describe('every suggestion', () => {
     return found;
   }
 
-  it('should carry no credential, no <REDACTED> and no host of the API Consumer, whatever the request', () => {
+  it('should carry no credential, no <REDACTED> and no host of the API Consumer, whatever the request', { timeout: SWEEP_TIMEOUT_MS }, () => {
     const all = variants();
     const withSuggestions = all.flatMap(({ name, text, secrets }) => {
       const result = rules.check(text);
@@ -317,7 +319,7 @@ describe('every suggestion', () => {
     ).toEqual([]);
   });
 
-  it('should pass the OGC check itself, and carry the documented host placeholder', () => {
+  it('should pass the OGC check itself, and carry the documented host placeholder', { timeout: SWEEP_TIMEOUT_MS }, () => {
     const suggested = variants().flatMap(({ name, text }) => {
       const result = rules.check(text);
       return result.suggestion === undefined || result.status !== 'ogc_checked' ? [] : [{ name, suggestion: result.suggestion }];
