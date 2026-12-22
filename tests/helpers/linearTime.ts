@@ -4,7 +4,7 @@ const MAX_TIME_RATIO = 10;
 // below this the timer and GC noise outweigh the work; a quadratic scan of a 100 KB input takes far longer than 10x this
 const MIN_SMALL_MS = 5;
 const RUNS = 3;
-// a fixed time limit fails on a busy machine; only the ratio is the check, so the test timeout just has to be out of the way
+// the ratio (with its 50 ms floor) is the only time check, so the test timeout just has to be out of the way
 const LINEAR_TIME_TEST_TIMEOUT_MS = 60_000;
 
 interface Growth {
