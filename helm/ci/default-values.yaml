@@ -1,0 +1,3 @@
+# chart-testing lints and installs the chart with this file. db.host has no default, so the chart needs one to render.
+db:
+  host: azimuth-ai-postgres
