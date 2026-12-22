@@ -211,7 +211,7 @@ describe.skipIf(!HELM_AVAILABLE)('helm chart', () => {
   it('should refuse to render without db.host, unless db.secret.hostKey reads the host from the Secret', () => {
     const fromSecret = render(['--set', 'db.secret.hostKey=host']);
 
-    expect(renderFails([])).toContain('db.host is required');
+    expect(renderFails([])).toContain('db.host is required (or set db.secret.hostKey to read it from the Secret)');
     expect(configMapData(fromSecret).DB_HOST).toBeUndefined();
     expect(deploymentOf(fromSecret)).toMatch(/name: DB_HOST\n\s+valueFrom:\n\s+secretKeyRef:\n\s+name: "azimuth-ai-db"\n\s+key: "host"/);
   });

@@ -51,7 +51,7 @@ data:
   {{- end }}
   {{- with .Values.db }}
   {{- if not .secret.hostKey }}
-  DB_HOST: {{ required "db.host is required" .host | quote }}
+  DB_HOST: {{ required "db.host is required (or set db.secret.hostKey to read it from the Secret)" .host | quote }}
   {{- end }}
   {{- if not .secret.portKey }}
   DB_PORT: {{ .port | quote }}
