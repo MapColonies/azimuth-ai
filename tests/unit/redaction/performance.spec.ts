@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { redactCredentials } from '@src/redaction';
+import { LINEAR_TIME_TEST_TIMEOUT_MS, measureGrowth } from '../../helpers/linearTime';
 import { FAKE_JWT } from './fixtures';
 
 const SIZE = 200 * 1024;
-const TIME_BOUND_MS = 1500;
 
 const repeat = (unit: string, size: number): string => unit.repeat(Math.ceil(size / unit.length)).slice(0, size);
 
@@ -65,52 +65,36 @@ const ADVERSARIAL: Record<string, (size: number) => string> = {
   'a long line of newlines after a key': (size) => `token:${'\n'.repeat(size)}x`,
 };
 
-const time = (run: () => void): number => {
-  const start = performance.now();
-  run();
-  return performance.now() - start;
-};
-
 describe('redactCredentials performance', () => {
-  it.each(Object.entries(ADVERSARIAL))('should handle a 200 KB adversarial input in linear time: %s', (_name, build) => {
-    const input = build(SIZE);
+  it.each(Object.entries(ADVERSARIAL))(
+    'should handle a 200 KB adversarial input in linear time: %s',
+    { timeout: LINEAR_TIME_TEST_TIMEOUT_MS },
+    (_name, build) => {
+      const input = build(SIZE);
 
-    expect(input.length).toBeGreaterThanOrEqual(SIZE - 1);
+      expect(input.length).toBeGreaterThanOrEqual(SIZE - 1);
 
-    let result = redactCredentials('');
-    const elapsed = time(() => {
-      result = redactCredentials(input);
-    });
+      const { largeMs, boundMs } = measureGrowth((text) => redactCredentials(text), build, SIZE);
 
-    expect(elapsed).toBeLessThan(TIME_BOUND_MS);
-    // the output of a big input is itself a valid input, and removing credentials twice changes nothing more
-    expect(redactCredentials(result.text).text).toBe(result.text);
-  });
+      expect(largeMs).toBeLessThan(boundMs);
 
-  it('should scale linearly: four times the input takes far less than sixteen times as long', () => {
-    // a quadratic pattern turns 4x the input into 16x the time; linear stays near 4x. Take the best of several runs against noise.
-    const best = (input: string): number => Math.min(...[0, 1, 2, 3, 4].map(() => time(() => redactCredentials(input))));
-    const unit = `curl -H 'x-api-key: abc123def456' '<SERVICE_URL>/wms?token=abc123def456&layers=a' "token": "abc123" Bearer abc123def456 `;
-    const small = repeat(unit, 50 * 1024);
-    const large = repeat(unit, 200 * 1024);
+      // the output of a big input is itself a valid input, and removing credentials twice changes nothing more
+      const { text } = redactCredentials(input);
 
-    best(small);
-    const smallTime = Math.max(best(small), 1);
-    const largeTime = best(large);
-
-    expect(largeTime).toBeLessThan(smallTime * 10);
-  });
-
-  it('should scale linearly on a key repeated with no break between the copies', () => {
-    // 4x the input must not take anywhere near 16x the time
-    const best = (input: string): number => Math.min(...[0, 1, 2].map(() => time(() => redactCredentials(input))));
-
-    for (const unit of [`token=`, `token:`, `x-api-key=`, `Authorization:`, `secret=password=`, `'?token=' + `, `curl -ua:`]) {
-      const small = Math.max(best(repeat(unit, 50 * 1024)), 1);
-      const large = best(repeat(unit, 200 * 1024));
-
-      expect(large).toBeLessThan(small * 10);
+      expect(redactCredentials(text).text).toBe(text);
     }
+  );
+
+  it('should scale linearly on a mix of every kind of credential', { timeout: LINEAR_TIME_TEST_TIMEOUT_MS }, () => {
+    const unit = `curl -H 'x-api-key: abc123def456' '<SERVICE_URL>/wms?token=abc123def456&layers=a' "token": "abc123" Bearer abc123def456 `;
+
+    const { largeMs, boundMs } = measureGrowth(
+      (text) => redactCredentials(text),
+      (size) => repeat(unit, size),
+      SIZE
+    );
+
+    expect(largeMs).toBeLessThan(boundMs);
   });
 
   it('should redact a real credential inside a 200 KB input of ordinary text', () => {
