@@ -123,7 +123,7 @@ A Postgres advisory lock (per schema) keeps replicas from ingesting at the same 
 
 ## Worked examples
 
-Reviewed support questions with their verified fix help most on Failing-request questions (ADR-0003). They are searched alongside the Corpus and cited through the portal page they relate to, never through the chat they came from. The real file does not exist yet: it comes out of the support chat split (about 30% of the questions become the Seed set, the rest feed the examples and the new Troubleshooting pages). Everything below is the pipeline, the format and the guards, tested with a synthetic file (`tests/fixtures/worked-examples/`).
+Reviewed support questions with their verified fix help most on Failing-request questions. They are searched alongside the Corpus and cited through the portal page they relate to, never through the chat they came from. The real file does not exist yet: it comes out of the support chat split (about 30% of the questions become the Seed set, the rest feed the examples and the new Troubleshooting pages). Everything below is the pipeline, the format and the guards, tested with a synthetic file (`tests/fixtures/worked-examples/`).
 
 **Where the file lives.** `WORKED_EXAMPLES_URL` (`workedExamples.url`), a `file://` or `http(s)://` URL. There is no default, and the file does not belong in this public repository: a `file://` path inside any git work tree is refused (like the Seed set), and the engine logs only the URL without its query string. Keep it in a private place (a private bucket, a secret-mounted file, a private repository served over http). In Helm, `workedExamples.url` goes into the config map in clear text: do not put credentials in it. A private URL (an access token in the query) goes in a Secret instead (`workedExamples.secret.name` and `urlKey`), or use a secret-mounted `file://` path. `.gitignore` ignores the obvious names (`*worked*example*.json*`, `.ndjson`), except the synthetic test fixture; the real file still belongs outside the repository.
 
@@ -159,7 +159,7 @@ Unknown fields reject the example. One bad example never takes the others down.
 
 What is left is chunked like a page section: a context line `Reviewed fix (Worked example) > <question>`, then the fix (split like any long passage), embedded with the same model and stored as chunks of kind `worked_example` in the same ingestion as the Corpus. They carry the path, anchor, title and section of the linked page, nothing else of the example (no id, reviewer or question) is shown or cited.
 
-**The Seed set guard and the deploy story.** The held-out guarantee (ADR-0003: nothing in the Seed set may also be a Worked example) has to hold wherever the numbers are produced, and the Seed set stays private, so the cluster has none (`AZIMUTH_SEED_SET` is not set there, Helm has no value for it). Three things follow:
+**The Seed set guard and the deploy story.** The held-out guarantee (nothing in the Seed set may also be a Worked example) has to hold wherever the numbers are produced, and the Seed set stays private, so the cluster has none (`AZIMUTH_SEED_SET` is not set there, Helm has no value for it). Three things follow:
 
 - **Without a Seed set the engine cannot check overlap.** It ingests the examples anyway (they are optional and the file was reviewed) and logs a warning on every ingestion: `worked examples were NOT checked against the Seed set` (`seedSetChecked: false` is also in the `worked examples vetted` line and the ingestion result). The ingestion row has `seed_set_hash` NULL.
 - **The check runs where the Seed set is.** `npm run eval` ingests into its own schema with `CORPUS_URL`, `WORKED_EXAMPLES_URL` and `AZIMUTH_SEED_SET` all set (use the very file that is deployed); every `seed_set_overlap` rejection and near miss in its log names an example to remove from, or reword in, the file before it is deployed.
@@ -282,7 +282,7 @@ Metrics for the alerts, read from the database at scrape time so every replica r
 
 ## A2A endpoint for an Orchestrator
 
-A third-party Orchestrator reaches AzimuthAI over [A2A](https://a2a-protocol.org/) (ADR-0002). It is post-MVP and built against the proposed defaults (A2A 1.0 with 0.3 compatibility, blocking and streaming calls, an API key header); revisit it once a real Orchestrator's contract is known. Off unless `a2a.enabled` (on in `config/development.json`).
+A third-party Orchestrator reaches AzimuthAI over [A2A](https://a2a-protocol.org/). It is post-MVP and built against the proposed defaults (A2A 1.0 with 0.3 compatibility, blocking and streaming calls, an API key header); revisit it once a real Orchestrator's contract is known. Off unless `a2a.enabled` (on in `config/development.json`).
 
 | | |
 |---|---|
