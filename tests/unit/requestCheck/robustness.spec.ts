@@ -1,29 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { parseRequest } from '@src/requestCheck';
+import { LINEAR_TIME_TEST_TIMEOUT_MS, measureGrowth } from '../../helpers/linearTime';
 import { createChecker } from './helpers';
 
 const checker = createChecker();
 const SIZE = 100_000;
-// a quadratic scan turns 4x the input into 16x the time, a linear one stays near 4x
-const GROWTH = 4;
-const MAX_TIME_RATIO = 10;
-// below this the timer and GC noise outweigh the work; a quadratic scan of SIZE characters takes far longer than 10x this
-const MIN_SMALL_MS = 5;
-
-function timed(text: string): number {
-  const started = performance.now();
-  checker.check(text);
-  return performance.now() - started;
-}
-
-/** The fastest of up to three runs, stopping at the first under the bound: a busy machine slows one run without failing the test. */
-function fastestRun(text: string, boundMs = 0): number {
-  let fastest = Infinity;
-  for (let run = 0; run < 3 && fastest >= boundMs; run++) {
-    fastest = Math.min(fastest, timed(text));
-  }
-  return fastest;
-}
 
 describe('robustness', () => {
   it.each([
@@ -57,14 +38,10 @@ describe('robustness', () => {
       'one very long body',
       (size: number) => `{"positions": [${'{"longitude": 1, "latitude": 2},'.repeat(size / 40)}{"longitude": 1, "latitude": 2}]}`,
     ],
-  ])('should take linear time on %s', (_, build) => {
-    const small = build(SIZE / GROWTH);
-    const large = build(SIZE);
-    checker.check(small);
+  ])('should take linear time on %s', { timeout: LINEAR_TIME_TEST_TIMEOUT_MS }, (_, build) => {
+    const { largeMs, boundMs } = measureGrowth((text) => checker.check(text), build, SIZE);
 
-    const boundMs = Math.max(fastestRun(small), MIN_SMALL_MS) * MAX_TIME_RATIO;
-
-    expect(fastestRun(large, boundMs)).toBeLessThan(boundMs);
+    expect(largeMs).toBeLessThan(boundMs);
   });
 
   it('should refuse to parse absurdly nested JSON instead of overflowing the stack', () => {
