@@ -10,9 +10,10 @@ interface ExamplesGuardInput {
 }
 
 /**
- * The held-out guarantee (ADR-0003): Worked examples that were never compared to the Seed set being scored can overlap it. The engine
- * on a cluster has no Seed set, so the ingestion an eval finds in its schema may hold examples that nobody checked. Returns what is
- * wrong with using it, or `undefined` when it holds no examples or checked them against this very Seed set.
+ * The held-out guarantee, so the Seed set scores stay honest: no Seed set question may also be a Worked example. Worked examples that
+ * were never compared to the Seed set being scored can overlap it. The engine on a cluster has no Seed set, so the ingestion an eval
+ * finds in its schema may hold examples that nobody checked. Returns what is wrong with using it, or `undefined` when it holds no
+ * examples or checked them against this very Seed set.
  */
 function examplesGuardProblem(input: ExamplesGuardInput): string | undefined {
   if (input.exampleChunks === 0 || input.ingestedSeedSetHash === input.currentSeedSetHash) {

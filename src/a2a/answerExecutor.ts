@@ -30,8 +30,9 @@ function questionOf(message: Message): string {
 const MAX_REMEMBERED_CONTEXTS = 1000;
 
 /**
- * The A2A adapter of the answer core (ADR-0002): one task per message, answered by the transport-agnostic `AnswerService`, which
- * applies the credential removal, the conversations, the limits and the daily budget shared with the widget.
+ * The A2A adapter of the answer core, so an Orchestrator gets the same answers as the widget: one task per message, answered by
+ * the transport-agnostic `AnswerService`, which applies the credential removal, the conversations, the limits and the daily budget
+ * shared with the widget.
  *
  * - `contextId` is the conversation id: a message without one starts a new conversation under the id the server generated; an unknown
  *   or expired one, or one of another client's, fails the task with a reason.

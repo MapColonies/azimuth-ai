@@ -25,7 +25,7 @@ interface AgentCardOptions {
 }
 
 /**
- * The Agent Card (A2A 1.0): one skill, "Answer MapColonies developer-portal questions" (ADR-0002: the Orchestrator routes on the
+ * The Agent Card (A2A 1.0): one skill, "Answer MapColonies developer-portal questions" (the Orchestrator routes on the
  * domain only, the kind of question is AzimuthAI's concern), streaming, no push notifications, and an API key header as the one
  * security scheme. The 0.3 shape is derived from it by the SDK for clients that ask for 0.3.
  */
