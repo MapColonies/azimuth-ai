@@ -104,7 +104,7 @@ db:
 
 # The Corpus (azimuth-corpus.json) the engine ingests and polls for a new version
 corpus:
-  url: ''  # http(s):// or file:// URL, e.g. https://mapcolonies.github.io/developer-portal/azimuth-corpus.json. Without it the engine stays not_ready
+  url: ''  # http(s) or file URL of the Corpus JSON (azimuth-corpus.json on the portal site). Without it the engine stays not_ready
   # Optional: read the Corpus from a ConfigMap instead of a URL (the Corpus is ~765 KB, under the 1 MiB ConfigMap limit). Meant for dev
   # until the portal is deployed to GitHub Pages; afterwards set corpus.url and leave this empty. When name is set, the ConfigMap is mounted
   # (a directory mount, so an updated ConfigMap reaches the pod and the poll picks it up) and CORPUS_URL becomes file://<mountPath>/<key>.
@@ -133,9 +133,9 @@ workedExamples:
     name: ''
     urlKey: url
 portal:
-  url: ''  # default https://mapcolonies.github.io/developer-portal, source links are this URL + page path + #anchor
+  url: ''  # default: the portal's GitHub Pages URL. Source links are this URL + page path + #anchor
 cors:
-  allowedOrigins: []  # default ["https://mapcolonies.github.io"]
+  allowedOrigins: []  # default: the origin of the portal's GitHub Pages site
 outputGuard:
   allowedHosts: []  # default ["www.opengis.net", "schemas.opengis.net"]; replaces the default list when set
   internalHostPatterns: []  # default *.internal, *.local, *.svc, *.cluster.local, localhost, RFC 1918, loopback and link-local CIDRs; replaces it when set
@@ -185,7 +185,7 @@ handoff:
 # the A2A endpoint for an Orchestrator: Agent Card at /.well-known/agent-card.json, JSON-RPC at /a2a. Post-MVP, off by default.
 a2a:
   enabled: false
-  publicUrl: ''  # REQUIRED when enabled (the chart refuses an empty value): the public URL of the JSON-RPC endpoint, e.g. https://<route host>/a2a (the Agent Card advertises it)
+  publicUrl: ''  # REQUIRED when enabled (the chart refuses an empty value): the public URL of the JSON-RPC endpoint, the route host + /a2a (the Agent Card advertises it)
   apiKeyHeader: ''  # default x-api-key
   taskTtlMinutes: ''  # default 60: how long GetTask (tasks/get) finds a task, in memory per replica
   maxTasks: ''  # default 1000 per replica
@@ -196,7 +196,7 @@ a2a:
     apiKeysKey: api-keys
 # OpenAI compatible LLM API: the provider is configuration only
 llm:
-  baseUrl: ''  # e.g. https://openrouter.ai/api/v1
+  baseUrl: ''  # the provider's OpenAI compatible API base URL
   model: ''
   fallbackModels: []  # models tried in order after a 429, 5xx or timeout before the first token
   timeoutMs: ''  # default 60000, per model attempt
