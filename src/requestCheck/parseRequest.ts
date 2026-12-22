@@ -177,8 +177,8 @@ function xmlIsRequestBody(input: string, block: XmlBlock, context?: RequestConte
   }
   return !RESPONSE_CUE.test(gap);
 }
+
 /** A URL in code (after a declaration, an assignment or an opening call on its line) is a snippet, a URL in prose is not. */
-/** Code that assigns a quoted URL to a variable is a snippet, a URL in prose is not. */
 function isCodeContext(input: string, index: number): boolean {
   const before = input.slice(input.lastIndexOf('\n', index - 1) + 1, index);
   return /\b(?:const|let|var)\b|[=(]\s*['"`]?$/.test(before);
