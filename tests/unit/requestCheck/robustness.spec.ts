@@ -34,6 +34,8 @@ describe('robustness', () => {
     ['many unbalanced regions after equals signs', (size: number) => 'x={"a":1 '.repeat(size / 9)],
     ['many opening tags followed by closing tags far away', (size: number) => `${'<a>'.repeat(size / 6)}${'</b>'.repeat(size / 8)}`],
     ['many URLs with unclosed braces', (size: number) => 'http://x.example.com/a{ '.repeat(size / 24)],
+    ['many docs links', (size: number) => 'https://a.github.io '.repeat(size / 20)],
+    ['many URLs inside tag attributes', (size: number) => '<img src="https://x.example.com/a"> '.repeat(size / 36)],
     [
       'one very long body',
       (size: number) => `{"positions": [${'{"longitude": 1, "latitude": 2},'.repeat(size / 40)}{"longitude": 1, "latitude": 2}]}`,

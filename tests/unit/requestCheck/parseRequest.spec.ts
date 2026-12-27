@@ -59,6 +59,14 @@ describe('parseRequest', () => {
       expect(parseRequest('I read https://mapcolonies.github.io/developer-portal/docs/MapColonies/auth and it is unclear')).toEqual({ kind: 'none' });
     });
 
+    it('should skip URLs inside tag attributes and read the URL after them', () => {
+      const request = parsed(
+        '<img src="https://cdn.example.com/a.png"> and <img src="https://cdn.example.com/b.png"> but https://geo.example.com/points?x=1 fails'
+      );
+
+      expect(request).toMatchObject({ host: 'geo.example.com', path: '/points' });
+    });
+
     it('should return none for a message without a request', () => {
       expect(parseRequest('How do I get a token for the elevation service?')).toEqual({ kind: 'none' });
     });
