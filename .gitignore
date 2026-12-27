@@ -113,3 +113,29 @@ jest_html_reporters.html
 reports
 
 config/local*.json
+
+# helm chart dependencies (helm dependency build)
+helm/charts/
+
+# embedding model files (npm run model:download)
+/models/
+
+# the Seed set and eval results hold real questions and answers and live outside the repository: catch an accidental copy
+/eval-results/
+/llm-cache/
+**/llm-cache/
+seed-set*
+*seed-set*.jsonl
+*seedset*.jsonl
+grading-sheet*
+answers.jsonl
+usage.json
+!/tests/fixtures/eval/synthetic-seed-set.jsonl
+
+# Worked examples are real support questions and live outside the repository: catch an accidental copy
+*[Ww]orked*[Ee]xample*.json*
+*[Ww]orked*[Ee]xample*.ndjson
+!/tests/fixtures/worked-examples/synthetic-worked-examples.jsonl
+
+# environment values and runbooks that stay out of this public repository
+local/

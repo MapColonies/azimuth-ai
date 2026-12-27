@@ -1,20 +1,20 @@
 {{- $releaseName := .Release.Name -}}
-{{- $chartName := include "ts-server-boilerplate.name" . -}}
-{{- $cloudProviderFlavor := include "ts-server-boilerplate.cloudProviderFlavor" . -}}
-{{- $cloudProviderDockerRegistryUrl := include "ts-server-boilerplate.cloudProviderDockerRegistryUrl" . -}}
-{{- $cloudProviderImagePullSecretName := include "ts-server-boilerplate.cloudProviderImagePullSecretName" . -}}
-{{- $imageTag := include "ts-server-boilerplate.tag" . -}}
+{{- $chartName := include "azimuth-ai.name" . -}}
+{{- $cloudProviderFlavor := include "azimuth-ai.cloudProviderFlavor" . -}}
+{{- $cloudProviderDockerRegistryUrl := include "azimuth-ai.cloudProviderDockerRegistryUrl" . -}}
+{{- $cloudProviderImagePullSecretName := include "azimuth-ai.cloudProviderImagePullSecretName" . -}}
+{{- $imageTag := include "azimuth-ai.tag" . -}}
 {{- $server := .Values.server -}}
 {{- if .Values.enabled -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "ts-server-boilerplate.fullname" . }}
+  name: {{ include "azimuth-ai.fullname" . }}
   labels:
     app: {{ $chartName }}
     component: {{ $chartName }}
     release: {{ $releaseName }}
-    {{- include "ts-server-boilerplate.labels" . | nindent 4 }}
+    {{- include "azimuth-ai.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   revisionHistoryLimit: {{ .Values.revisionHistoryLimit }}
@@ -22,17 +22,20 @@ spec:
     matchLabels:
       app: {{ $chartName }}
       release: {{ $releaseName }}
-      run: {{ include "ts-server-boilerplate.fullname" . }}
-      {{- include "ts-server-boilerplate.selectorLabels" . | nindent 6 }}
+      run: {{ include "azimuth-ai.fullname" . }}
+      {{- include "azimuth-ai.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
         app: {{ $chartName }}
         release: {{ $releaseName }}
-        run: {{ include "ts-server-boilerplate.fullname" . }}
-        {{- include "ts-server-boilerplate.labels" . | nindent 8 }}
+        run: {{ include "azimuth-ai.fullname" . }}
+        {{- include "azimuth-ai.labels" . | nindent 8 }}
       annotations:
         {{ include "mclabels.annotations" . | nindent 8 }}
+      {{- if .Values.fakeLlm.enabled }}
+        azimuth-ai.mapcolonies.io/demo-only: "fake LLM sidecar enabled: answers are canned, not from a real model"
+      {{- end }}
       {{- if .Values.resetOnConfigChange }}
         checksum/configmap: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
       {{- end }}
@@ -45,7 +48,7 @@ spec:
         - name: {{ $cloudProviderImagePullSecretName | quote }}
     {{- end }}
       containers:
-        - name: {{ include "ts-server-boilerplate.fullname" . }}
+        - name: {{ include "azimuth-ai.fullname" . }}
           {{- with .Values.image }}
           image: {{ $cloudProviderDockerRegistryUrl }}{{ .repository }}:{{ $imageTag }}
           imagePullPolicy: {{ .pullPolicy | default "IfNotPresent" }}
@@ -64,6 +67,11 @@ spec:
               name: root-ca
               subPath: {{ quote .Values.caKey }}
             {{- end }}
+            {{- if .Values.corpus.configMap.name }}
+            - name: corpus
+              mountPath: {{ .Values.corpus.configMap.mountPath | quote }}
+              readOnly: true
+            {{- end }}
             {{- if .Values.extraVolumeMounts -}}
               {{ toYaml .Values.extraVolumeMounts | nindent 12 }}
             {{- end }}
@@ -80,12 +88,50 @@ spec:
             - name: NODE_EXTRA_CA_CERTS
               value: {{ printf "%s/%s" .Values.caPath .Values.caKey | quote }}
             {{- end }}
+            {{- /* credentials (and optionally the connection details) come from the Secret, never from the config map */}}
+            {{- $dbSecret := .Values.db.secret }}
+            {{- range $envName, $key := dict "DB_USER" $dbSecret.usernameKey "DB_PASSWORD" $dbSecret.passwordKey "DB_HOST" $dbSecret.hostKey "DB_PORT" $dbSecret.portKey "DB_NAME" $dbSecret.databaseKey }}
+            {{- if $key }}
+            - name: {{ $envName }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "db.secret.name is required" $dbSecret.name | quote }}
+                  key: {{ $key | quote }}
+            {{- end }}
+            {{- end }}
+            {{- if .Values.fakeLlm.enabled }}
+            # DEMO ONLY: the key the fake LLM sidecar accepts (any non-empty one); not a secret
+            - name: LLM_API_KEY
+              value: "fake-llm-key"
+            {{- else if .Values.llm.secret.name }}
+            - name: LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.llm.secret.name | quote }}
+                  key: {{ .Values.llm.secret.apiKeyKey | quote }}
+                  # the pod starts without the Secret (the chat endpoint then answers llm_unavailable) and picks it up on its next start
+                  optional: true
+            {{- end }}
+            {{- if .Values.a2a.secret.name }}
+            - name: A2A_API_KEYS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.a2a.secret.name | quote }}
+                  key: {{ .Values.a2a.secret.apiKeysKey | quote }}
+            {{- end }}
+            {{- if .Values.workedExamples.secret.name }}
+            - name: WORKED_EXAMPLES_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.workedExamples.secret.name | quote }}
+                  key: {{ .Values.workedExamples.secret.urlKey | quote }}
+            {{- end }}
             {{- if .Values.extraEnvVars }}
             {{- toYaml .Values.extraEnvVars | nindent 12 }}
             {{- end }}            
           envFrom:
             - configMapRef:
-                name: {{ include "ts-server-boilerplate.fullname" . }}
+                name: {{ include "azimuth-ai.fullname" . }}
           ports:
             - name: http
               containerPort: {{ $server.targetPort }}
@@ -112,17 +158,42 @@ spec:
           resources:
             {{- toYaml .Values.resources.value | nindent 12 }}
           {{- end }}
+        {{- if .Values.fakeLlm.enabled }}
+        # DEMO ONLY: scripts/fake-llm of the same image, a deterministic stand-in for the LLM (no key, canned answers)
+        - name: fake-llm
+          {{- with .Values.image }}
+          image: {{ $cloudProviderDockerRegistryUrl }}{{ .repository }}:{{ $imageTag }}
+          imagePullPolicy: {{ .pullPolicy | default "IfNotPresent" }}
+          {{- end }}
+          command: ["dumb-init", "node", "--disable-warning=ExperimentalWarning", "scripts/fake-llm/server.mts"]
+          env:
+            - name: PORT
+              value: {{ .Values.fakeLlm.port | int | quote }}
+            # reachable from this pod only (the engine container shares the network namespace), not from the pod IP
+            - name: HOST
+              value: "127.0.0.1"
+            {{- if ne (toString .Values.fakeLlm.tokenDelayMs) "" }}
+            - name: FAKE_LLM_TOKEN_DELAY_MS
+              value: {{ .Values.fakeLlm.tokenDelayMs | int64 | quote }}
+            {{- end }}
+          {{- with .Values.fakeLlm.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+        {{- end }}
         {{- if .Values.sidecars }}
         {{ tpl (toYaml .Values.sidecars) . | nindent 8 }}
         {{- end }}
       volumes:
-        - name: nginx-config
-          configMap:
-            name: 'nginx-extra-configmap'      
         {{- if .Values.caSecretName }}
         - name: root-ca
           secret:
             secretName: {{ .Values.caSecretName }}
+        {{- end }}
+        {{- if .Values.corpus.configMap.name }}
+        - name: corpus
+          configMap:
+            name: {{ .Values.corpus.configMap.name | quote }}
         {{- end }}
         {{- if .Values.extraVolumes -}}
           {{ tpl (toYaml .Values.extraVolumes) . | nindent 8 }}

@@ -2,6 +2,7 @@
   "extends": "@map-colonies/tsconfig/tsconfig-app",
   "compilerOptions": {
     "baseUrl": ".",
+    "rewriteRelativeImportExtensions": true,
     "paths": {
       "@src/*": ["src/*"],
       "@tests/*": ["tests/*"],
@@ -9,6 +10,6 @@
       "@openapi": ["src/openapi"]
     }
   },
-  "include": ["src", "tests"],
+  "include": ["src", "tests", "scripts"],
   "exclude": ["node_modules", "dist"]
 }

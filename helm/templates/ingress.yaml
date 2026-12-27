@@ -1,5 +1,5 @@
 {{- if and (.Values.enabled) (.Values.ingress.enabled) -}}
-{{- $fullName := include "ts-server-boilerplate.fullname" . -}}
+{{- $fullName := include "azimuth-ai.fullname" . -}}
 {{- $serviceName := $fullName -}}
 {{- $servicePort := .Values.server.port -}}
 {{- $ingressPath := .Values.ingress.path -}}
@@ -11,7 +11,7 @@ metadata:
   name: {{ $fullName }}-ingress
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "ts-server-boilerplate.labels" . | nindent 4 }}
+    {{- include "azimuth-ai.labels" . | nindent 4 }}
     {{- with .Values.ingress.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}

@@ -1,1 +1,38 @@
-{}
+{
+  "services": {
+    "db": {
+      "host": "localhost",
+      "port": 54329,
+      "database": "azimuth_test",
+      "user": "azimuth",
+      "password": "azimuth"
+    },
+    "portal": {
+      "url": "https://portal.test/developer-portal"
+    },
+    "llm": {
+      "baseUrl": "http://localhost:1/v1",
+      "apiKey": "fake-llm-key",
+      "model": "fake-model"
+    },
+    "retrieval": {
+      "relevanceFloor": 0.1
+    },
+    "cors": {
+      "allowedOrigins": ["https://portal.test"]
+    },
+    "chat": {
+      "heartbeatMs": 15000
+    },
+    "limits": {
+      "ipRateLimit": {
+        "maxRequests": 1000
+      }
+    },
+    "a2a": {
+      "enabled": true,
+      "publicUrl": "https://engine.test/a2a",
+      "apiKeys": ["test-a2a-key-0123456789", "test-a2a-key-rotated-9876"]
+    }
+  }
+}

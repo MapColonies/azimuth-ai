@@ -1,8 +1,9 @@
 import { type ConfigInstance, config } from '@map-colonies/config';
-import { commonBoilerplateV3, type commonBoilerplateV3Type } from '@map-colonies/schemas';
+import { azimuthAiSchema, type AzimuthAiConfigType } from './schema';
 
 // Choose here the type of the config instance and import this type from the entire application
-type ConfigType = ConfigInstance<commonBoilerplateV3Type>;
+type ConfigType = ConfigInstance<AzimuthAiConfigType>;
+type DbConfig = AzimuthAiConfigType['services']['db'];
 
 let configInstance: ConfigType | undefined;
 
@@ -13,7 +14,7 @@ let configInstance: ConfigType | undefined;
  */
 async function initConfig(offlineMode?: boolean): Promise<void> {
   configInstance = await config({
-    schema: commonBoilerplateV3,
+    schema: azimuthAiSchema,
     offlineMode,
   });
 }
@@ -26,4 +27,4 @@ function getConfig(): ConfigType {
 }
 
 export { getConfig, initConfig };
-export type { ConfigType };
+export type { ConfigType, DbConfig };

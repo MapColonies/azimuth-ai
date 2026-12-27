@@ -1,9 +1,9 @@
 apiVersion: v2
-name: ts-server-boilerplate
-description: A Helm chart for ts-server-boilerplate service
+name: azimuth-ai
+description: A Helm chart for azimuth-ai service
 type: application
-version: 1.0.0
-appVersion: 1.0.0
+version: 0.1.0
+appVersion: 0.1.0
 dependencies:
   - name: mclabels
     version: 1.0.1
