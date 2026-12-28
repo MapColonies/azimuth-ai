@@ -510,35 +510,23 @@ function extendOverSpaces(input: string, start: number, end: number): number {
 
 /**
  * A URL inside the opening tag of an element or declaration is an attribute value (`xmlns`, `schemaLocation`), not a request.
- * The offsets asked about must not decrease: the input is read forward once, so a message with many URLs and no tags stays linear.
+ * Only the last MAX_XML_SPAN characters are searched: a farther `<` is out of span, and a `>` closing a nearer one lies inside them.
  */
-function markupTagTracker(input: string): (index: number) => boolean {
-  let read = 0;
-  let open = -1;
-  let close = -1;
-  return (index) => {
-    for (; read < index; read += 1) {
-      const char = input.charAt(read);
-      if (char === '<') {
-        open = read;
-      } else if (char === '>') {
-        close = read;
-      }
-    }
-    return open !== -1 && open > close && index - open <= MAX_XML_SPAN && /^<[A-Za-z?!][^\s<>]*\s/.test(input.slice(open, index));
-  };
+function insideMarkupTag(input: string, index: number): boolean {
+  const recent = input.slice(Math.max(0, index - MAX_XML_SPAN), index);
+  const open = recent.lastIndexOf('<');
+  return open !== -1 && open > recent.lastIndexOf('>') && /^<[A-Za-z?!][^\s<>]*\s/.test(recent.slice(open));
 }
 
 function findUrlCandidate(input: string, ignore: { start: number; end: number }[] = []): UrlCandidate | undefined {
   const pattern = /https?:\/\/|<[A-Za-z0-9][\w-]*>(?=\/)|(?<![^\s'"`([])\/(?=[\w{<-])/gi;
-  const insideMarkupTag = markupTagTracker(input);
   for (let match = pattern.exec(input); match !== null; match = pattern.exec(input)) {
     const start = match.index;
     if (ignore.some((range) => start >= range.start && start < range.end)) {
       continue;
     }
     const end = extendOverSpaces(input, start, consumeUrl(input, start));
-    if (insideMarkupTag(start)) {
+    if (insideMarkupTag(input, start)) {
       pattern.lastIndex = Math.max(pattern.lastIndex, end);
       continue;
     }
