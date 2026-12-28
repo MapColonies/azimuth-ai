@@ -111,7 +111,7 @@ jobs:
 
       - name: Set up Helm
         if: env.HAS_REGISTRY == 'true'
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@v5
         with:
           version: v3.16.3
 
