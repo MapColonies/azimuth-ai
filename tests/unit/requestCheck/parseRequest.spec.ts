@@ -67,6 +67,21 @@ describe('parseRequest', () => {
       expect(request).toMatchObject({ host: 'geo.example.com', path: '/points' });
     });
 
+    // The URL starts `distance` characters after the `<` of an unclosed tag.
+    const afterUnclosedTag = (distance: number): string => `<a ${'a'.repeat(distance - 4)} https://geo.example.com/points?x=1`;
+
+    it('should read a URL more than 5000 characters after an unclosed tag as the request', () => {
+      expect(parsed(afterUnclosedTag(5001))).toMatchObject({ host: 'geo.example.com', path: '/points' });
+    });
+
+    it('should skip a URL up to 5000 characters after an unclosed tag as an attribute value', () => {
+      expect(parseRequest(afterUnclosedTag(5000))).toEqual({ kind: 'none' });
+    });
+
+    it('should read a URL after a less-than sign in prose that opens no tag', () => {
+      expect(parsed('if x < 5 then https://geo.example.com/points?x=1 fails')).toMatchObject({ host: 'geo.example.com', path: '/points' });
+    });
+
     it('should return none for a message without a request', () => {
       expect(parseRequest('How do I get a token for the elevation service?')).toEqual({ kind: 'none' });
     });
