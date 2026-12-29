@@ -39,6 +39,55 @@ describe('retrieval eval', () => {
     expect(variant?.verdict).toBe('FAIL');
   });
 
+  it('should keep not_covered items out of hit@k and report how many fall under the relevance floor', async () => {
+    const withNotCovered = [
+      ...items,
+      ...parseSeedSet(
+        [
+          { id: 'e', question: 'epsilon', language: 'en', kind: 'how_to', expected: 'not_covered', answerPoints: [] },
+          { id: 'f', question: 'phi', language: 'en', kind: 'failing_request', expected: 'not_covered', answerPoints: [] },
+          { id: 'g', question: 'eta', language: 'he', kind: 'how_to', expected: 'not_covered', answerPoints: [] },
+        ]
+          .map((item) => JSON.stringify(item))
+          .join('\n')
+      ),
+    ];
+    const scripted: RetrievalSearch = async (query, weights, variant) =>
+      query === 'epsilon' || query === 'phi'
+        ? Promise.resolve({ chunks: [{ path: '/docs/alpha' }], bestSimilarity: query === 'epsilon' ? 0.1 : 0.5 })
+        : search(query, weights, variant);
+
+    const report = await runRetrievalEval(withNotCovered, scripted, { servedChunks: 3, relevanceFloor: 0.3, variants: [{ name: 'baseline' }] });
+    const [variant] = report.variants;
+
+    expect(variant?.overall).toEqual({ items: 3, hits: 2, rate: 2 / 3 });
+    expect(variant?.results.map((result) => result.id)).not.toContain('e');
+    expect(variant?.notCovered).toEqual({
+      items: 2,
+      belowFloor: 1,
+      rate: 0.5,
+      results: [
+        { id: 'e', belowFloor: true },
+        { id: 'f', belowFloor: false },
+      ],
+    });
+    expect(variant?.skipped.map((entry) => entry.id)).toEqual(['d', 'g']);
+
+    const text = formatRetrievalReport(report);
+
+    expect(text).toContain('not_covered items under the relevance floor (refused without an LLM call):   1/2   50.0%');
+    expect(text).toContain('not_covered items over the floor (the LLM decides): f');
+  });
+
+  it('should leave the not_covered rate unmeasured without a relevance floor', async () => {
+    const [notCovered] = parseSeedSet(
+      JSON.stringify({ id: 'e', question: 'epsilon', language: 'en', kind: 'how_to', expected: 'not_covered', answerPoints: [] })
+    );
+    const report = await runRetrievalEval([notCovered!], search, { servedChunks: 3, variants: [{ name: 'baseline' }] });
+
+    expect(report.variants[0]?.notCovered).toEqual({ items: 1, belowFloor: 0, rate: undefined, results: [{ id: 'e', belowFloor: false }] });
+  });
+
   it('should give no PASS/FAIL to a k other than 5', async () => {
     const report = await runRetrievalEval(items, search, { k: 10, servedChunks: 3, variants: [{ name: 'baseline' }] });
     const text = formatRetrievalReport(report);

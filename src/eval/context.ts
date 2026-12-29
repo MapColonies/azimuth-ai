@@ -47,6 +47,8 @@ interface EvalContext {
   pagePaths: ReadonlySet<string>;
   ingestionId: number;
   corpusVersion: string;
+  /** What the active ingestion was built with, for the benchmark record. */
+  ingestion: { embeddingModel: string; chunkerVersion: number; examplesHash: string | null };
   close: () => Promise<void>;
 }
 
@@ -144,6 +146,7 @@ async function createEvalContext(options: EvalContextOptions = {}): Promise<Eval
       pagePaths: new Set(paths.rows.map((row) => row.path)),
       ingestionId: active.id,
       corpusVersion: active.corpusVersion,
+      ingestion: { embeddingModel: active.embeddingModel, chunkerVersion: active.chunkerVersion, examplesHash: active.examplesHash ?? null },
       close,
     };
   } catch (error) {

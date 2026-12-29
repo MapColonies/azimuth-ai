@@ -11,6 +11,11 @@ const KINDS = ['how_to', 'failing_request'] as const;
 
 type SeedKind = (typeof KINDS)[number];
 
+const EXPECTATIONS = ['answer', 'not_covered'] as const;
+
+/** `not_covered`: the portal does not answer the question, and the engine should say so rather than answer. */
+type SeedExpectation = (typeof EXPECTATIONS)[number];
+
 /** One line of the Seed set JSONL (design §6). */
 interface SeedItem {
   id: string;
@@ -18,7 +23,9 @@ interface SeedItem {
   /** BCP 47-ish language code of the question, `en` or `he`. */
   language: string;
   kind: SeedKind;
-  /** Corpus page paths (no baseUrl) that answer the question. Any of them counts as a hit. */
+  /** `answer` when the line leaves it out. */
+  expected: SeedExpectation;
+  /** Corpus page paths (no baseUrl) that answer the question. Any of them counts as a hit. Empty for a `not_covered` item. */
   expectedPages: string[];
   /** What a correct answer has to say, for the human grader. */
   answerPoints: string[];
@@ -31,13 +38,15 @@ const nonEmptyString = { type: 'string', pattern: '\\S' } as const;
 /** One line as written; unknown properties are ignored. */
 const seedLineSchema = {
   type: 'object',
-  required: ['id', 'question', 'language', 'kind', 'expectedPages', 'answerPoints'],
+  required: ['id', 'question', 'language', 'kind', 'answerPoints'],
   properties: {
     id: nonEmptyString,
     question: nonEmptyString,
     language: nonEmptyString,
     kind: { enum: KINDS },
-    expectedPages: { type: 'array', minItems: 1, items: nonEmptyString },
+    expected: { enum: EXPECTATIONS },
+    // whether it may be empty depends on `expected`, checked after the schema
+    expectedPages: { type: 'array', items: nonEmptyString },
     answerPoints: { type: 'array', items: { type: 'string' } },
     searchQueryEn: nonEmptyString,
   },
@@ -51,6 +60,7 @@ const FIELD_PROBLEMS: Readonly<Record<string, string>> = {
   question: '"question" must be a non-empty string',
   language: '"language" must be a non-empty string',
   kind: `"kind" must be one of ${KINDS.join(', ')}`,
+  expected: `"expected" must be one of ${EXPECTATIONS.join(', ')}`,
   expectedPages: '"expectedPages" must be a non-empty array of page paths',
   answerPoints: '"answerPoints" must be an array of strings',
   searchQueryEn: '"searchQueryEn" must be a non-empty string when present',
@@ -123,6 +133,15 @@ function problemsOf(errors: readonly ErrorObject[]): string[] {
   return Object.entries(FIELD_PROBLEMS).flatMap(([field, problem]) => (fields.has(field) ? [problem] : []));
 }
 
+/** The check the schema cannot make: whether the expected pages may be empty depends on `expected`. Runs on invalid lines too. */
+function expectedPagesProblem(expected: unknown, pages: unknown): string | undefined {
+  const count = Array.isArray(pages) ? pages.length : 0;
+  if (expected === 'not_covered') {
+    return count > 0 ? '"expectedPages" must be empty when "expected" is not_covered' : undefined;
+  }
+  return count === 0 ? FIELD_PROBLEMS.expectedPages : undefined;
+}
+
 /**
  * Parses and validates the Seed set JSONL. Errors name the line and the field, never the content: the questions are private.
  * @throws SeedSetError with every problem found
@@ -144,9 +163,15 @@ function parseSeedSet(text: string, options: ParseSeedSetOptions = {}): SeedItem
     }
     const raw = parsed.value;
     const duplicate = isRecord(raw) && typeof raw.id === 'string' && seen.has(raw.id);
-    if (!validateLine(raw) || duplicate) {
-      const lineProblems = [...problemsOf(validateLine.errors ?? []), ...(duplicate ? ['duplicate id'] : [])];
-      problems.push(...lineProblems.map((problem) => `${where}: ${problem}`));
+    const valid = validateLine(raw);
+    const pagesProblem = isRecord(raw) ? expectedPagesProblem(raw.expected, raw.expectedPages) : undefined;
+    if (!valid || pagesProblem !== undefined || duplicate) {
+      const lineProblems = new Set([
+        ...problemsOf(validateLine.errors ?? []),
+        ...(pagesProblem !== undefined ? [pagesProblem] : []),
+        ...(duplicate ? ['duplicate id'] : []),
+      ]);
+      problems.push(...[...lineProblems].map((problem) => `${where}: ${problem}`));
       return;
     }
 
@@ -156,7 +181,8 @@ function parseSeedSet(text: string, options: ParseSeedSetOptions = {}): SeedItem
       question: raw.question,
       language: raw.language,
       kind: raw.kind,
-      expectedPages: raw.expectedPages.map((page) => normalizePagePath(page, options.portalUrl)),
+      expected: raw.expected ?? 'answer',
+      expectedPages: (raw.expectedPages ?? []).map((page) => normalizePagePath(page, options.portalUrl)),
       answerPoints: raw.answerPoints,
       ...(raw.searchQueryEn !== undefined ? { searchQueryEn: raw.searchQueryEn } : {}),
     });
@@ -204,5 +230,5 @@ function searchTextOf(item: SeedItem): { query: string; via: 'question' | 'searc
   return item.language.toLowerCase().startsWith('en') ? { query: item.question, via: 'question' } : undefined;
 }
 
-export { SEED_SET_ENV, SeedSetError, parseSeedSet, loadSeedSet, resolveSeedSetPath, normalizePagePath, searchTextOf, unknownExpectedPages };
-export type { SeedItem, SeedKind, ParseSeedSetOptions };
+export { KINDS, SEED_SET_ENV, SeedSetError, parseSeedSet, loadSeedSet, resolveSeedSetPath, normalizePagePath, searchTextOf, unknownExpectedPages };
+export type { SeedItem, SeedKind, SeedExpectation, ParseSeedSetOptions };

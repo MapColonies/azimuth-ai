@@ -13,6 +13,14 @@ interface GradeCounts {
   unrecognized: string[];
 }
 
+/** Rows the portal does not answer, scored from their outcome: a refusal (`not_covered`) is the right reply. Errored rows are left out. */
+interface NotCoveredScore {
+  items: number;
+  refused: number;
+  rate?: number;
+  results: { id: string; refused: boolean }[];
+}
+
 interface CorrectnessScore extends GradeCounts {
   graded: number;
   /** correct / graded: partial answers are not correct. This is the number compared with the pass mark. */
@@ -25,10 +33,26 @@ interface CorrectnessScore extends GradeCounts {
   byKind: Record<string, { graded: number; correct: number; correctRate?: number }>;
   /** How often the optional LLM judge agreed with the human, among rows both graded. */
   judgeAgreement?: { compared: number; agreed: number; rate?: number };
+  notCovered: NotCoveredScore;
+  /** Answerable rows the engine refused as not covered. */
+  wronglyRefused: string[];
 }
 
-/** Correctness from the filled-in sheet, against the pass mark. */
-function scoreSheet(rows: readonly SheetRow[]): CorrectnessScore {
+function isNotCovered(row: SheetRow): boolean {
+  return row.expected.trim() === 'not_covered';
+}
+
+function notCoveredScore(rows: readonly SheetRow[]): NotCoveredScore {
+  const results = rows
+    .filter((row) => isNotCovered(row) && row.outcome !== 'error')
+    .map((row) => ({ id: row.id, refused: row.outcome === 'not_covered' }));
+  const refused = results.filter((result) => result.refused).length;
+  return { items: results.length, refused, rate: rateOf(refused, results.length), results };
+}
+
+/** Correctness from the filled-in sheet, against the pass mark. Only answerable rows take a human verdict; not_covered rows are scored apart. */
+function scoreSheet(allRows: readonly SheetRow[]): CorrectnessScore {
+  const rows = allRows.filter((row) => !isNotCovered(row));
   const counts: GradeCounts = { total: rows.length, correct: 0, partial: 0, incorrect: 0, ungraded: 0, unrecognized: [] };
   const kinds = new Map<string, { graded: number; correct: number }>();
   let compared = 0;
@@ -72,6 +96,8 @@ function scoreSheet(rows: readonly SheetRow[]): CorrectnessScore {
         .map(([kind, value]) => [kind, { ...value, correctRate: rateOf(value.correct, value.graded) }])
     ),
     ...(compared > 0 ? { judgeAgreement: { compared, agreed, rate: rateOf(agreed, compared) } } : {}),
+    notCovered: notCoveredScore(allRows),
+    wronglyRefused: rows.filter((row) => row.outcome === 'not_covered').map((row) => row.id),
   };
 }
 
@@ -124,15 +150,23 @@ function formatMilestoneReport(retrieval: RetrievalReport | undefined, correctne
     if (correctness.unrecognized.length > 0) {
       lines.push(`  unrecognized verdicts (not counted): ${correctness.unrecognized.join(', ')}`);
     }
+    if (correctness.notCovered.items > 0) {
+      const { refused, items, rate } = correctness.notCovered;
+      lines.push(`  not_covered items refused   ${refused}/${items} ${percent(rate)} (scored from the outcome, no human verdict)`);
+    }
+    if (correctness.wronglyRefused.length > 0) {
+      lines.push(`  answerable items refused as not_covered: ${correctness.wronglyRefused.join(', ')}`);
+    }
     if (correctness.judgeAgreement !== undefined) {
       lines.push(`  LLM judge agreed with the human on ${correctness.judgeAgreement.agreed}/${correctness.judgeAgreement.compared}`);
     }
-    if (seedItems !== undefined && correctness.total < seedItems) {
-      lines.push(`  note: a subset, ${correctness.total} of ${seedItems} Seed set items were answered`);
+    const answered = correctness.total + correctness.notCovered.items;
+    if (seedItems !== undefined && answered < seedItems) {
+      lines.push(`  note: a subset, ${answered} of ${seedItems} Seed set items were answered`);
     }
   }
   return lines.join('\n');
 }
 
 export { scoreSheet, formatMilestoneReport };
-export type { CorrectnessScore };
+export type { CorrectnessScore, NotCoveredScore };

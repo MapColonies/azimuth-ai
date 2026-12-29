@@ -209,6 +209,25 @@ describe('answer eval', () => {
     expect(record).toMatchObject({ llmCalls: 2, judge: { verdict: 'correct', reason: 'all points' } });
   });
 
+  it('should not spend a judge request on a not_covered item, nor reserve one, and mark it in the sheet', async () => {
+    const [notCovered] = parseSeedSet(
+      JSON.stringify({ id: 'nc', question: 'SYNTHETIC nc', language: 'en', kind: 'how_to', expected: 'not_covered', answerPoints: [] })
+    );
+    const usage = ledger(1);
+    const calls = { count: 0 };
+    const counting = new CountingChatModel(modelOf('{"verdict":"correct","reason":"r"}', calls), usage);
+
+    const summary = await runAnswerEval(
+      { items: [notCovered!], ledger: usage, answersFile, answerOne: answerer(counting, () => 1), judge: createLlmJudge(counting, (text) => text) },
+      { resume: false }
+    );
+
+    expect(summary).toMatchObject({ completed: 1, pending: 0 });
+    expect(calls.count).toBe(1);
+    expect((await readAnswers(answersFile))[0]?.judge).toBeUndefined();
+    expect(buildSheetRows(await readAnswers(answersFile), [notCovered!])[0]).toMatchObject({ expected: 'not_covered' });
+  });
+
   it('should leave the item to the human when the judge reply is unusable', async () => {
     const usage = ledger(50);
     const counting = new CountingChatModel(modelOf('not json', { count: 0 }), usage);
